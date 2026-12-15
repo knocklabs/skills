@@ -8,7 +8,7 @@ tags:
   - process
   - workflow
 category: knock-email-template-migration
-last_updated: 2026-10-29
+last_updated: 2026-12-15
 ---
 
 # Migration process
@@ -32,6 +32,8 @@ knock environment list       # one environment = production-only; several = envi
 ```
 
 If there's more than one email channel, ask which one the workflows use, recommending the customer's own provider over Knock's test channel. Note the email channel's provider: Knock's built-in limited sender delivers only to account members' addresses, which constrains live test sends in phase 4.
+
+**Temporary account.** If the Knock account was created with `knock signup`, run `knock headless status`. While it reports `unclaimed`, have the user claim the account before intake (the `knock-cli` skill covers `knock headless claim`). Otherwise Knock deletes the account, with the migrated templates, 24 hours after it was created. An unclaimed account also has no members to send test emails to, and the user cannot open it in the dashboard or connect the Knock MCP to it.
 
 **Environment model.** `knock environment list` decides where the migration writes and what it may commit. It governs intake question 5, the target flags, the phase 3 commit policy, the preview recipes, and the final report:
 

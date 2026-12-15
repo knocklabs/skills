@@ -7,7 +7,7 @@ tags:
   - react
   - setup
 category: knock-in-app-ui
-last_updated: 2026-10-28
+last_updated: 2026-12-15
 ---
 
 # Setting up the Knock guide providers in a React app
@@ -36,7 +36,7 @@ Knock is environment-scoped: the public API key, the "active" state of each guid
 knock whoami
 ```
 
-If it errors (e.g., "not authenticated," "no user session"), run `knock login` and pause until the user finishes the browser flow — the command opens a browser tab and waits for the OAuth callback before persisting the session. Only continue to Step 1 once `knock whoami` returns the expected account. Don't try to auto-discover environments or channels before this check passes; every subsequent command will fail with an auth error and send you into a debugging loop.
+If it errors (e.g., "not authenticated," "no user session"), run `knock login` and pause until the user finishes the browser flow — the command opens a browser tab and waits for the OAuth callback before persisting the session. If the user has no Knock account, follow the temporary account steps in the `knock-cli` skill (`rules/cli-installation-authentication.md`) instead. Only continue to Step 1 once `knock whoami` returns the expected account. Don't try to auto-discover environments or channels before this check passes; every subsequent command will fail with an auth error and send you into a debugging loop.
 
 **Step 1 — List available environments:**
 
@@ -105,6 +105,8 @@ Place these as high in the tree as possible — typically inside your auth bound
 - If the user is wiring up both dev and prod at once, use the development `pk_` key locally and the production `pk_` key in your production build, gated by your normal env-per-stage config.
 
 > Unlike `channelId`, the public API key is **not** discoverable from the Knock CLI — the CLI authenticates with a service token, not the public API key. You do need the user to paste this. If the value isn't already present in the project's `.env`, ask for it — but ask only for the API key, and be explicit about which environment's key (e.g., "paste your production `pk_...` key"). Do not bundle this ask with `channelId`; always try the CLI for `channelId` first (see below).
+>
+> On a temporary account created with `knock signup`, the user cannot open the dashboard until they claim the account. Run `knock headless claim --email <email>` for them first (see the `knock-cli` skill).
 
 ### Where to get `user`
 

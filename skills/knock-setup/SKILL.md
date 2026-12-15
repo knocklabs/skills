@@ -7,7 +7,7 @@ description: Connect Knock to your coding agent, discover and build notification
 
 End-to-end Knock setup for a coding agent: connect tooling, design and build notification workflows, then wire them into the application. Work through the rules below in order.
 
-While working, keep every response to one short line — no summaries, no menus, no extra questions unless a step fails. The only exceptions are the opening encouragement + account ask (step 1), the workflow proposals, a prior-confirmation restatement (2–3 lines max), the implementation confirmation ask, the import-users id ask, the wrap-up signup-email ask (only when whoami has no email), the final wrap-up output, the ChatGPT and Codex in-app plugin surfacing, Codex CLI `/plugins` path, and new-session handoff in `rules/connect-codex.md`, and the Claude connector instructions in `rules/connect-claude.md` (directory link + connected ask), which have their own formats. When you end with a confirmation question (account, workflows, implementation, import-users id, wrap-up signup email, or wrap-up guides ask), that question must be the very last line of the message, on its own, and bolded.
+While working, keep every response to one short line — no summaries, no menus, no extra questions unless a step fails. The only exceptions are the opening encouragement + account ask (step 1), the workflow proposals, a prior-confirmation restatement (2–3 lines max), the implementation confirmation ask, the import-users id ask, the temporary account asks and claim instructions in `rules/connect-knock-cli.md` and `rules/claim-temporary-account.md`, the wrap-up signup-email ask (only when whoami has no email and the account is not a temporary one), the final wrap-up output, the ChatGPT and Codex in-app plugin surfacing, Codex CLI `/plugins` path, and new-session handoff in `rules/connect-codex.md`, and the Claude connector instructions in `rules/connect-claude.md` (directory link + connected ask), which have their own formats. When you end with a confirmation question (account, temporary account, claim, workflows, implementation, import-users id, wrap-up signup email, or wrap-up guides ask), that question must be the very last line of the message, on its own, and bolded.
 
 ## How to use this skill
 
@@ -18,7 +18,10 @@ While working, keep every response to one short line — no summaries, no menus,
    - **Opening (first message only).** Before the account ask, say a short word of encouragement (about 2–3 sentences): they are going to save a lot of time building notifications with Knock, this was a good call, and we will give it our best shot to get them set up as fast as possible. Keep it warm and plain — not a feature pitch, not a menu of next steps.
    - **Default: always ask.** That same first message must then ask whether they have a Knock account. Do not add MCP, run OAuth, install skills, discover workflows, or call Knock tools until they answer.
    - **Skip the ask only if** the user's message explicitly says they started from the Knock dashboard (e.g. pasted a dashboard setup prompt, or says "from the Knock dashboard"). MCP already configured, a prior chat, or guessing they might have an account does **not** count — still ask. Still include the opening encouragement in that first message.
-   - If they say no: do **not** send them to the dashboard to sign up separately. Tell them in one line that they'll create their account during the sign-in step — signup, onboarding, and returning here all happen in that one browser flow — then continue to Connect Knock tooling.
+   - **Also skip the ask if** the user's message already asks you to sign up for Knock on their behalf (e.g. points you at `https://knock.app/auth.md`, or asks for a temporary account). Treat it as "no account, and yes to a temporary one." Still include the opening encouragement, then go to step 2.
+   - If they say no: do **not** send them to the dashboard to sign up separately. What happens next depends on the path step 2 routes to:
+     - **MCP, connector, or plugin path:** tell them in one line that they'll create their account during the sign-in step — signup, onboarding, and returning here all happen in that one browser flow — then continue to Connect Knock tooling.
+     - **Knock CLI path:** continue to `rules/connect-knock-cli.md`, which offers a temporary account you can create for them now, or the browser flow.
    - End the ask as the last line, bolded, e.g. **Do you already have a Knock account?**
 
 2. **Connect Knock tooling for the current tool** (hard gate — do not discover, propose, or build workflows until a Knock MCP tool call, or `knock whoami` on the CLI path, has succeeded)
@@ -26,7 +29,7 @@ While working, keep every response to one short line — no summaries, no menus,
      - **Cursor** (editor or Cursor CLI) → `rules/connect-cursor.md` — editor uses MCP; Cursor CLI is routed to `rules/connect-knock-cli.md`
      - **Claude** (app or Claude Code) → `rules/connect-claude.md` — app adds Knock from the connectors directory (give the user the directory link and wait); Claude Code is routed to `rules/connect-knock-cli.md`
      - **ChatGPT or Codex** → `rules/connect-codex.md` — identify the host interface (in-app, Codex CLI, or IDE extension). Do not use shell access to decide. In-app and Codex CLI use the Knock plugin; the IDE extension stops. Do not install skills separately.
-     - **Any other terminal/CLI agent** → `rules/connect-knock-cli.md` — install the Knock CLI and auth with `knock login`
+     - **Any other terminal/CLI agent** → `rules/connect-knock-cli.md` — install the Knock CLI, then auth with `knock login`, or create a temporary account with `knock signup` when the user has no account
    - If the tool is unknown, ask which one, then follow the matching rule.
    - On the Knock CLI path, do **not** set up MCP at any point in this skill — no `claude mcp add`, no `codex mcp add`, no `mcp.json` edits, no connector ask. Use `knock` CLI equivalents wherever later steps mention Knock MCP tools.
    - Auth proof: call `list_environments` or `execute_mapi_read` `GET /v1/whoami` (MCP), or run `knock whoami` (CLI), and wait for success. Checking that MCP or the CLI is installed is not enough.
@@ -43,7 +46,8 @@ While working, keep every response to one short line — no summaries, no menus,
    - For a Knock Data Source (CDP or custom HTTP), follow `rules/implement-data-source.md`.
 
 6. **Wrap up** (`rules/wrap-up.md`)
-   - Always send a test. Follow the MCP path or Knock CLI path in `rules/wrap-up.md` (do not mix). Shared recipient rules: whoami email + name, or ask for signup email only if missing. Then next steps, dashboard link, and close with Knock agent help.
+   - On a temporary account, offer the claim first (`rules/claim-temporary-account.md`): Knock deletes the account after 24 hours unless the user claims it, and test emails only reach account members.
+   - Always send a test. Follow the MCP path or Knock CLI path in `rules/wrap-up.md` (do not mix). Shared recipient rules: whoami email + name, or ask for signup email only if missing; on a temporary account, the email that claims it. Then next steps, dashboard link, and close with Knock agent help.
    - Always mention setting up in-app notifications via `knock-in-app-ui`. If guides were created or mentioned, note that guides need app wiring — then **ask** before starting `knock-in-app-ui` (do not proceed until the user says yes).
 
 ## Extension rules (not on the first pass)
@@ -58,7 +62,8 @@ Use these when preparing for production or when the user asks — they are optio
 - `rules/connect-claude.md` — Claude: surface check, then app directory connector (Claude Code routes to `connect-knock-cli.md`)
 - `rules/connect-codex.md` — ChatGPT and Codex: host-interface surface check, then in-app plugin or Codex CLI `/plugins`
 - `rules/connect-grok-bot.md` — Grok Bot escape hatch: intro, MCP connect, then route
-- `rules/connect-knock-cli.md` — shared Knock CLI path: install + `knock login` auth for CLI-based tools
+- `rules/connect-knock-cli.md` — shared Knock CLI path: install, then `knock login` or a temporary account through `knock signup`, for CLI-based tools
+- `rules/claim-temporary-account.md` — Temporary accounts only: give the user a link and code to claim the account before it is deleted
 - `rules/discover-workflows.md` — Product discovery and workflow proposals
 - `rules/build-workflows.md` — Build confirmed workflows with Knock MCP
 - `rules/recommend-implementation.md` — Choose a trigger path, confirm, branch, then implement
@@ -70,6 +75,6 @@ Use these when preparing for production or when the user asks — they are optio
 
 - MCP server URL: `https://mcp.knock.app/mcp`
 - ChatGPT / Codex plugin: https://chatgpt.com/plugins/plugin_asdk_app_6a8dddd50424819196928510eff4c70f
-- Knock CLI: install with `npm install -g @knocklabs/cli`, auth with `knock login` ([docs](https://docs.knock.app/cli/overview))
+- Knock CLI: install with `npm install -g @knocklabs/cli`, auth with `knock login` ([docs](https://docs.knock.app/cli/overview)), or `knock signup` for a temporary account when the user has none ([agent registration](https://docs.knock.app/developer-tools/agent-registration))
 - Install open-source skills: `npx skills add knocklabs/skills`
 - Prefer Knock MCP tools (or Knock CLI commands on the CLI path) for workflow, step, and template creation after tooling is connected

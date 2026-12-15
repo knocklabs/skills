@@ -11,7 +11,7 @@ This skill provides comprehensive guidelines for working with the Knock CLI to m
 
 The Knock CLI skill includes detailed rule sets covering:
 
-1. **CLI installation and authentication** - How to install and authenticate with the Knock CLI
+1. **CLI installation and authentication** - How to install and authenticate with the Knock CLI, including temporary accounts for users without one
 2. **Knock directory structure** - Understanding the knock directory layout and configuration
 3. **CLI commands reference** - Pull, push, resource management, variable, and asset commands
 4. **Workflow templates** - Structures, patterns, and best practices for workflows and templates
@@ -34,7 +34,7 @@ When setting up a new project with Knock:
 
 1. **Start with installation and authentication** (`rules/cli-installation-authentication.md`)
    - Verify the CLI is installed
-   - Authenticate with a service token or dashboard account
+   - Authenticate with a service token, a dashboard account, or a temporary account you create with `knock signup` when the user has no Knock account
    - Initialize the project with `knock init`
 
 2. **Understand the directory structure** (`rules/knock-directory-structure.md`)
@@ -103,7 +103,7 @@ When making changes to workflows or templates:
 
 ## Rule files reference
 
-- `rules/cli-installation-authentication.md` - Installation and authentication setup
+- `rules/cli-installation-authentication.md` - Installation, authentication, and temporary accounts
 - `rules/knock-directory-structure.md` - Directory structure and configuration
 - `rules/cli-commands-reference.md` - CLI commands for resource management, variables, and assets
 - `rules/workflow-templates.md` - Workflow and template structures and best practices
@@ -115,6 +115,11 @@ When making changes to workflows or templates:
 ### Common commands
 
 ```bash
+# Temporary account, when the user has no Knock account (deleted after 24 hours unless claimed)
+knock signup --force                     # Create the account and save its service token
+knock headless status                    # Check its status and when it expires
+knock headless claim --email <email>     # Get a link and code for a person to claim it
+
 # Initialize a new project (interactive; prompts for the resources directory)
 knock init
 
@@ -197,4 +202,5 @@ knock commit promote --only=<commit-id> --force
 5. **Visual blocks by default** - Use visual blocks for new emails; preserve existing mode when editing
 6. **Verify paths** - File references are relative to the containing file
 7. **Test changes** - Validate workflows after pushing changes
-8. **Respect the account's environment model** - On a production-only account, leave pushed changes as drafts unless the user asks to publish; a scoped commit publishes live. Only use branches and promotion when `knock environment list` shows that environments are enabled.
+8. **Hand over temporary accounts** - If you created the account with `knock signup`, give the user the claim link and code, and tell them when Knock deletes the account
+9. **Respect the account's environment model** - On a production-only account, leave pushed changes as drafts unless the user asks to publish; a scoped commit publishes live. Only use branches and promotion when `knock environment list` shows that environments are enabled.

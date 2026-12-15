@@ -5,6 +5,7 @@ tags:
   - knock
   - cli
   - commands
+  - temporary-account
   - pull
   - push
   - workflow
@@ -12,7 +13,7 @@ tags:
   - variables
   - assets
 category: knock-cli
-last_updated: 2026-11-05
+last_updated: 2026-12-15
 ---
 
 # CLI commands reference
@@ -41,6 +42,7 @@ Many Knock CLI commands display interactive confirmation prompts that require us
 | `knock variable push` | Confirmation prompt | When pushing variables (unlike other `push` commands) |
 | `knock variable delete <key>` | Confirmation prompt | When deleting a variable or clearing an environment override |
 | `knock asset archive <asset-id>` | Confirmation prompt | When archiving an asset. `--force` is required with `--json` |
+| `knock signup` | Confirmation prompt | When creating a temporary account. `--force` is required with `--json`, or without a terminal |
 
 **Handling prompts:** Pass `--force` to skip all confirmation prompts. Always use `--force` when running commands from agents or automated scripts:
 
@@ -63,6 +65,7 @@ knock commit promote --only=<commit-id> --force
 |---------|----------|
 | `knock init` | Interactive prompt for the resources directory. It takes no directory flag, so have the user run it, or write `knock.json` directly. If a `knock.json` already exists, there is no need to run `knock init`. |
 | `knock login` | Opens a browser window for authentication. Must be run manually by the user. |
+| `knock headless claim` | Asks for an email. Pass `--email` to skip the prompt. Without a terminal, `--email` is required. |
 | `knock workflow new` | Interactive step selection. Use `--key` and `--steps` flags to skip prompts. |
 | `knock guide new` | Interactive message type selection. Use `--key` and `--message-type` flags to skip prompts. |
 | `knock message-type new` | Interactive setup. Use `--key` and `--name` flags to skip prompts. |
@@ -75,6 +78,8 @@ knock commit promote --only=<commit-id> --force
 - All `push` commands (`knock workflow push <key>`, `knock push`, etc.), except `knock variable push`
 - All `validate` commands (`knock workflow validate <key>`, etc.)
 - `knock whoami`
+- `knock headless status`
+- `knock headless claim` when you pass `--email`
 - `knock workflow run` (trigger)
 - Pull commands when the local directory already exists (updates in place without prompting)
 
@@ -804,12 +809,61 @@ Check current authentication:
 knock whoami
 ```
 
+With a `knock login` session, this shows the account name and the user. With a service token, including the one from `knock signup`, it shows the account name and the token's name, and no user email.
+
+## Temporary account commands
+
+For a user with no Knock account. Knock deletes a temporary account after 24 hours unless a person claims it. See `rules/cli-installation-authentication.md` for the full flow and limits.
+
+### Sign up
+
+Create a temporary account and save its service token to your Knock config:
+
+```bash
+knock signup --force
+```
+
+| Option | Description |
+|--------|-------------|
+| `--force` | Skip the confirmation prompt. Required with `--json`, or without a terminal |
+| `--json` | Return `token`, `token_saved`, `status`, `expires_at`, and `next_step`. The output includes the service token, so avoid it where output is logged |
+
+### Check status
+
+```bash
+knock headless status
+```
+
+Returns one of these statuses, and when the account expires. It accepts one request per second.
+
+| Status | Meaning |
+|--------|---------|
+| `provisioning` | The account is still being set up. Check again in five seconds |
+| `unclaimed` | The account is ready to use, and waiting for a person to claim it |
+| `claimed` | A person owns the account. The service token keeps working |
+| `expired` | The claim window closed, or setup did not finish. Create a new account |
+
+### Claim
+
+Get a link and a one-time code that a person uses to become the account's owner:
+
+```bash
+knock headless claim --email <email>
+```
+
+| Option | Description |
+|--------|-------------|
+| `--email` | Email of the person who will own the account. They must sign in or sign up with it |
+| `--json` | Return `claim_url`, `user_code`, and `expires_at` |
+
+The link and code last 10 minutes. Running the command again replaces them.
+
 ## Common workflows
 
 ### Initial setup
 
 ```bash
-# 1. Authenticate
+# 1. Authenticate (or run `knock signup --force` when the user has no Knock account)
 export KNOCK_SERVICE_TOKEN=<your-token>
 
 # 2. Initialize project (interactive; prompts for the resources directory)
@@ -928,7 +982,7 @@ Validate a resource locally to surface structural errors before pushing:
 knock workflow validate <key>
 ```
 
-Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands, `knock whoami`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, and `knock asset upload` / `archive`. This makes error details easier to inspect:
+Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands, `knock whoami`, `knock signup`, `knock headless status` / `claim`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, and `knock asset upload` / `archive`. This makes error details easier to inspect:
 
 ```bash
 knock workflow get <key> --json
