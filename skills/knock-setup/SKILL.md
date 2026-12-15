@@ -21,7 +21,7 @@ While working, keep every response to one short line — no summaries, no menus,
    - **Also skip the ask if** the user's message already asks you to sign up for Knock on their behalf (e.g. points you at `https://knock.app/auth.md`, or asks for a temporary account). Treat it as "no account, and yes to a temporary one." Still include the opening encouragement, then go to step 2.
    - If they say no: do **not** send them to the dashboard to sign up separately. What happens next depends on the path step 2 routes to:
      - **MCP, connector, or plugin path:** tell them in one line that they'll create their account during the sign-in step — signup, onboarding, and returning here all happen in that one browser flow — then continue to Connect Knock tooling.
-     - **Knock CLI path:** continue to `rules/connect-knock-cli.md`, which offers a temporary account you can create for them now, or the browser flow.
+     - **Knock CLI path:** continue to `rules/connect-knock-cli.md`, which offers a temporary account you can create for them now, or the browser flow. Read https://knock.app/auth.md before you create one: it is the source of truth for agent registration.
    - End the ask as the last line, bolded, e.g. **Do you already have a Knock account?**
 
 2. **Connect Knock tooling for the current tool** (hard gate — do not discover, propose, or build workflows until a Knock MCP tool call, or `knock whoami` on the CLI path, has succeeded)
@@ -76,5 +76,6 @@ Use these when preparing for production or when the user asks — they are optio
 - MCP server URL: `https://mcp.knock.app/mcp`
 - ChatGPT / Codex plugin: https://chatgpt.com/plugins/plugin_asdk_app_6a8dddd50424819196928510eff4c70f
 - Knock CLI: install with `npm install -g @knocklabs/cli`, auth with `knock login` ([docs](https://docs.knock.app/cli/overview)), or `knock signup` for a temporary account when the user has none ([agent registration](https://docs.knock.app/developer-tools/agent-registration))
+- Agent registration, source of truth: https://knock.app/auth.md
 - Install open-source skills: `npx skills add knocklabs/skills`
 - Prefer Knock MCP tools (or Knock CLI commands on the CLI path) for workflow, step, and template creation after tooling is connected

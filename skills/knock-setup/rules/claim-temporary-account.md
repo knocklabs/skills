@@ -14,6 +14,8 @@ last_updated: 2026-12-15
 
 Use this rule only when this setup runs in a temporary account created with `knock signup` (see `rules/connect-knock-cli.md`). Knock deletes a temporary account and everything in it 24 hours after it is created, unless a person claims it. Claiming makes that person the account's owner.
 
+If you have not read https://knock.app/auth.md in this conversation, read it first. If its claim rules differ from this one, follow auth.md, and keep using the CLI commands below. If you cannot fetch it, continue with this rule.
+
 If you are not sure which kind of account you are in, run `knock headless status`. It works only for an account created through agent registration, and reports `provisioning`, `unclaimed`, `claimed`, or `expired`. An error that the endpoint is only available to headless account tokens means this is a regular account: skip this rule.
 
 ## When to claim

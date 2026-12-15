@@ -140,6 +140,8 @@ With [agent registration](https://docs.knock.app/developer-tools/agent-registrat
 
 Only create a temporary account when the user has no Knock account and has agreed to it, or has asked you to sign up for them. Do not create one for someone who already has an account: claiming it gives them a second account, and Knock does not merge the two.
 
+**Before you start, fetch and read https://knock.app/auth.md.** It is the source of truth for agent registration: if its limits, deadlines, or claim rules differ from this rule, follow auth.md. It describes the HTTP API. With the CLI, use the commands below for the same steps, because they handle the proof of work and save the token. If you cannot fetch it, continue with the steps below. If it says Knock does not support agent registration, have the user sign up with `knock login` instead.
+
 **1. Create the account:**
 
 ```bash
