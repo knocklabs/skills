@@ -10,7 +10,7 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ### knock-setup
 
-Connect Knock to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application.
+Sign up for Knock or connect an existing Knock account to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application.
 
 **Use when:**
 - Setting up Knock in Cursor, ChatGPT, Codex, Claude, or Grok Bot

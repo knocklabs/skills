@@ -1,6 +1,6 @@
 ---
 name: knock-setup
-description: Connect Knock to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application.
+description: Sign up for Knock or connect an existing Knock account to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application. Use when a user asks to sign up for Knock, create a Knock account, or set up Knock.
 ---
 
 # Setup
