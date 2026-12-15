@@ -1,20 +1,30 @@
 ---
 title: Wrap up
-description: Final next steps, test send, and optional return link
+description: Claim a temporary account, test send, final next steps, and optional return link
 tags:
   - setup
   - wrap-up
   - mcp
   - cli
+  - temporary-account
 category: knock-setup
-last_updated: 2026-10-28
+last_updated: 2026-12-15
 ---
 
 # Wrap up
 
 Once all earlier rules are complete, do the following in order.
 
-## 1. Test send
+## 1. Claim the account (temporary accounts only)
+
+Skip this section unless setup ran in a temporary account created with `knock signup` that is still unclaimed.
+
+Follow `rules/claim-temporary-account.md` before the test send, then continue:
+
+- **Claimed** → send the test to the email that claimed the account.
+- **Claiming later** → still run the test, in sandbox mode (see **Knock CLI path**), and repeat the deadline in the final output.
+
+## 2. Test send
 
 Always send a test — do not ask whether they want one. Follow **exactly one** path below, matching how Knock tooling was connected earlier in this skill (MCP vs Knock CLI). Do not mix paths and do not set up MCP from the CLI path.
 
@@ -26,7 +36,8 @@ Resolve email and name the same way on either path:
 
 1. Load whoami (MCP: `execute_mapi_read` `GET /v1/whoami`; CLI: `knock whoami`).
 2. If `user_email` is present → use it as the recipient email. Use `user_name` for the recipient name when present and non-blank; otherwise fall back to `"Test User"`.
-3. If `user_email` is null (service token auth) → ask for the email they used to sign up for Knock. End as the last line, bolded:
+3. If `user_email` is null and this is a temporary account → use the email that claimed the account, with name `"Test User"`. Do not ask for a signup email. If nobody has claimed the account, use `test@example.com` in sandbox mode.
+4. If `user_email` is null on any other account (service token auth) → ask for the email they used to sign up for Knock. End as the last line, bolded:
 
 **What email did you use to sign up for Knock?**
 
@@ -58,9 +69,12 @@ Use this path only when tooling was connected via `rules/connect-knock-cli.md`. 
 1. Resolve the recipient per **Recipient (both paths)** above (`knock whoami`).
 2. Trigger the test with `knock workflow run` (see the `knock-cli` skill), using the same inline-identify recipient and a minimal valid `--data` payload for the workflow templates. Use the account's default environment unless the user selected another available environment.
 3. **From name:** if you can set a from name via CLI/workflow config for this test and the current from looks internal or generic, set a realistic human-readable from name. Otherwise leave it.
-4. Report the run result (run id / link if available). Do not hand off to MCP for the test send.
+4. **Temporary accounts:**
+   - **Claimed:** wait about 10 seconds after `knock headless status` reports `claimed`, so Knock can add the new owner to the recipients its built-in email channel accepts. If the email does not arrive, run the test once more.
+   - **Unclaimed:** add `--sandbox-mode`. The workflow runs and generates its messages, but sends nothing. Say in one line that a real test email needs the account to be claimed first. No email was sent, so skip the finishing bang.
+5. Report the run result (run id / link if available). Do not hand off to MCP for the test send.
 
-## 2. Final output
+## 3. Final output
 
 Then output the following in this exact order:
 
@@ -68,12 +82,12 @@ Then output the following in this exact order:
    - **Set up in-app notifications** (notification feed / inbox) in the product.
    - If guides were created or mentioned in the plan/build list: note that guide **resources** alone are not enough — app wiring (providers, rendering, engagement) is done with `knock-in-app-ui`. Do **not** start that skill yet; you will ask below.
    - Then pick other relevant items as needed: send test runs of your workflows, create more workflows, add more channels (email, SMS, push, Slack), let users manage their notification preferences, add translations for localized notifications.
-2. **Immediate steps to complete this implementation** — only if any remain, a short bulleted list, e.g.: review and publish the workflow drafts, import or identify your users in Knock (see `rules/import-users.md` when ready — not required on first pass), configure channel credentials and API keys, verify the trigger path end to end. On a production-only account, explain that a scoped commit publishes the resource live and do not suggest promotion. Mention promotion only when environments are enabled.
+2. **Immediate steps to complete this implementation** — only if any remain, a short bulleted list. On an unclaimed temporary account, always start with claiming it, and give the exact time Knock deletes the account and everything in it. Other examples: review and publish the workflow drafts, import or identify your users in Knock (see `rules/import-users.md` when ready — not required on first pass), configure channel credentials and API keys, verify the trigger path end to end. On a production-only account, explain that a scoped commit publishes the resource live and do not suggest promotion. Mention promotion only when environments are enabled.
 3. If the user provided a return URL, render this markdown link on its own line (substitute the provided URL):
 
 [View setup in Knock dashboard](RETURN_URL)
 
-4. **Close with Knock agent help** — always include this. Make clear the Knock agent can help with most remaining tasks. If Knock MCP was set up earlier in this skill, say they can just ask here in this chat. If the Knock CLI path was used, say they can keep asking here — the CLI stays authenticated; do **not** tell them to connect MCP.
+4. **Close with Knock agent help** — always include this. Make clear the Knock agent can help with most remaining tasks. If Knock MCP was set up earlier in this skill, say they can just ask here in this chat. If the Knock CLI path was used, say they can keep asking here — the CLI stays authenticated, including after a temporary account is claimed; do **not** tell them to connect MCP.
 
 Example closing line when MCP is connected:
 

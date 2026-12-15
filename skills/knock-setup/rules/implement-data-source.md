@@ -7,7 +7,7 @@ tags:
   - identify
   - mcp
 category: knock-setup
-last_updated: 2026-10-28
+last_updated: 2026-12-15
 ---
 
 # Implement a Knock data source
@@ -36,7 +36,7 @@ Prefer this order:
 2. **Custom HTTP** — default for anything else: your app’s central event emitter, an unsupported webhook vendor, or a one-off internal service. Any JSON POST works; configure the event-type path (default `body.type`), optional verification, and preprocess as needed. See [custom source](https://docs.knock.app/integrations/sources/custom).
 3. **Reverse ETL** (Hightouch, Census, etc.) — mainly for syncing users/objects/tenants, not the primary path for triggering the workflows from this setup skill.
 
-Configure sources under **Platform → Sources** in the dashboard; mappings are **per environment**.
+Configure sources under **Platform → Sources** in the dashboard; mappings are **per environment**. On an unclaimed temporary account, have the user claim it first (`rules/claim-temporary-account.md`): they cannot open the dashboard until then.
 
 ## Identify user (required)
 

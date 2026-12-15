@@ -1,15 +1,17 @@
 ---
 title: CLI installation and authentication
-description: How to install the Knock CLI and authenticate using service tokens or dashboard accounts
+description: How to install the Knock CLI and authenticate using service tokens, dashboard accounts, or temporary accounts
 tags:
   - knock
   - cli
   - installation
   - authentication
   - service-token
+  - agent-registration
+  - temporary-account
   - setup
 category: knock-cli
-last_updated: 2026-10-28
+last_updated: 2026-12-15
 ---
 
 # CLI installation and authentication
@@ -66,7 +68,15 @@ See the CLI commands reference (`rules/cli-commands-reference.md`) for a full ta
 
 ## Authentication
 
-The Knock CLI supports two authentication methods: service tokens (recommended for CI/CD and automation) and interactive dashboard login (for local development).
+The Knock CLI supports three authentication methods:
+
+| Method | Use it when | Can an agent complete it alone? |
+|--------|-------------|---------------------------------|
+| Service token | CI/CD and automation on an existing account | Yes, once a person provides the token |
+| Dashboard account (`knock login`) | Local development on an existing account | No, it needs a person in a browser |
+| Temporary account (`knock signup`) | The user has no Knock account, or no person is available to sign up | Yes. A person claims the account later |
+
+When more than one credential is set, the CLI uses the first of these: the `--service-token` flag, `KNOCK_SERVICE_TOKEN`, the `knock login` session, then the token saved by `knock signup`.
 
 ### Method 1: Service token authentication (recommended)
 
@@ -108,7 +118,7 @@ For local development, you can authenticate using your Knock dashboard account.
 knock login
 ```
 
-This opens a browser window for authentication. Once authenticated, credentials are stored locally. Because this requires browser interaction, it must be run manually by the user—agents cannot complete this flow.
+This opens a browser window for authentication. Once authenticated, credentials are stored locally. Because this requires browser interaction, it must be run manually by the user—agents cannot complete this flow. If the user has no Knock account, use a temporary account (method 3) or have them sign up in this same browser flow.
 
 **Check authentication status:**
 
@@ -121,6 +131,61 @@ knock whoami
 ```bash
 knock logout
 ```
+
+`knock logout` clears only the `knock login` session. It does not remove a service token saved by `knock signup`.
+
+### Method 3: Temporary account (agent registration)
+
+With [agent registration](https://docs.knock.app/developer-tools/agent-registration), an agent creates a Knock account from the terminal, works in it right away, and hands it to a person to claim. Knock deletes the account and everything in it 24 hours after it is created, unless a person claims it.
+
+Only create a temporary account when the user has no Knock account and has agreed to it, or has asked you to sign up for them. Do not create one for someone who already has an account: claiming it gives them a second account, and Knock does not merge the two.
+
+**Before you start, fetch and read https://knock.app/auth.md.** It is the source of truth for agent registration: if its limits, deadlines, or claim rules differ from this rule, follow auth.md. It describes the HTTP API. With the CLI, use the commands below for the same steps, because they handle the proof of work and save the token. If you cannot fetch it, continue with the steps below. If it says Knock does not support agent registration, have the user sign up with `knock login` instead.
+
+**1. Create the account:**
+
+```bash
+# Check that the CLI is not authenticated already
+knock whoami
+
+# --force skips the confirmation prompt, and is required without a terminal
+knock signup --force
+```
+
+The command creates the account, waits up to two minutes for it to be ready, and saves the account's service token to your Knock config. Later commands use the token with no extra setup. Avoid `--json` here, because its output includes the token. If the status is still `provisioning`, run `knock headless status` every few seconds until it is `unclaimed`.
+
+**2. Verify and work in the account:**
+
+```bash
+knock whoami             # Shows the account name and the service token's name
+knock environment list   # New accounts start with one production environment
+```
+
+**3. Hand the account to a person:**
+
+Ask for the email of the person who will own the account, then run:
+
+```bash
+knock headless claim --email <email>
+```
+
+The command returns a link and a six-digit code. Show the person both, keep the code apart from the link, and tell them when the account expires. They open the link, sign in or sign up with that email, and enter the code.
+
+- The link and code last 10 minutes, and work only for the email you passed.
+- Five wrong codes end the attempt. Run the command again for a new link and code, which replace the old ones. You can start three claims every 10 minutes.
+- Run `knock headless status` to check for `claimed`. It accepts one request per second.
+
+After the claim, the person owns the account, the 24-hour deadline no longer applies, and your service token keeps working. The owner can delete the token from the service tokens page in the dashboard to end your access.
+
+**Limits of a temporary account:**
+
+- **No dashboard access.** No one can open the account in the dashboard until a person claims it.
+- **No real test emails.** Knock's [built-in email channel](https://docs.knock.app/integrations/email/knock-test) delivers only to account members, and an unclaimed account has none. Claim the account first, or run `knock workflow run` with `--sandbox-mode` to generate messages without sending them.
+- **Lower usage limits.** The account is on the Free plan, and can have lower monthly limits on workflow runs and messages until it is claimed. `knock headless status --json` includes them as `usage_limits` when the API returns them.
+- **Scoped token.** The token manages resources in every environment, including production. It cannot read billing information, manage members or service tokens, or delete the account. This does not change after the claim.
+- **No Knock agent.** `knock agent` does not accept the token, before or after the claim. The account's owner can use it after they run `knock login`.
+
+The commands use the name `headless` because the Management API calls these headless accounts. In conversation with the user, say "temporary account."
 
 ## Environment configuration
 
@@ -190,14 +255,36 @@ This creates a `knock.json` configuration file in your project root. See the dir
 **"Authentication required"**
 - Set the `KNOCK_SERVICE_TOKEN` environment variable
 - Or run `knock login` for interactive authentication
+- Or, if the user has no Knock account, create a temporary one with `knock signup --force`
 
 **"Invalid service token"**
 - Verify the token is correct and hasn't been revoked
 - Check if the token has access to the target environment
+- If the token came from `knock signup`, the temporary account may have expired. See below
 
 **"Permission denied"**
 - The authenticated user/token may lack permissions for the operation
 - Verify role assignments in the Knock dashboard
+
+**"Your service token was not saved" (after `knock signup`)**
+- Another credential is already set, so the CLI prints the new token instead of saving it. The output says which: a `--service-token` flag or `KNOCK_SERVICE_TOKEN`, a `knock login` session, or a token already in the Knock config
+- The token is shown only once. Pass it to each command as `KNOCK_SERVICE_TOKEN=<token> knock <command>`. Without it, commands run against the other credential's account
+- Never repeat the token in chat, or write it to a file in the project
+
+**A temporary account expired or stopped working**
+- Knock deletes an unclaimed account and its token after 24 hours. Nothing in it can be recovered, but local files from `knock pull` can be pushed to another account
+- Ask the user before you create a new account
+- The expired token stays in the Knock config, and `knock logout` does not remove it. Ask the user to remove `serviceToken` from the Knock CLI's config file (`~/.config/knock/config.json`, or `%LOCALAPPDATA%\knock\config.json` on Windows) before you run `knock signup` again. Otherwise the new token is not saved
+
+**"This endpoint is only available to tokens issued for a headless account"**
+- `knock headless status` and `knock headless claim` work only with the token from `knock signup`. The CLI is using another credential, or this is a regular account that does not need a claim
+
+**"Too many headless accounts are waiting to be claimed"**
+- One network can hold a few unclaimed accounts at once. Have a person claim one, or wait for one to expire
+- Do not retry in a loop. The user can also sign up in the browser with `knock login`
+
+**`knock signup` is not a command**
+- The installed CLI is too old. Update it with `npm install -g @knocklabs/cli@latest`, or `brew upgrade knocklabs/tap/knock`
 
 ### Verifying setup
 

@@ -10,11 +10,12 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ### knock-setup
 
-Connect Knock to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application.
+Sign up for Knock or connect an existing Knock account to your coding agent, discover and build notification workflows, and recommend how to trigger them from your application.
 
 **Use when:**
 - Setting up Knock in Cursor, ChatGPT, Codex, Claude, or Grok Bot
 - Setting up the Knock CLI for CLI-based coding agents
+- Starting without a Knock account, through agent registration and a temporary account
 - Discovering high-value notification workflows from a product or codebase
 - Building first workflows in Knock via MCP
 - Choosing how to trigger workflows (event pipeline, HTTP data source, or API)
@@ -24,6 +25,7 @@ Connect Knock to your coding agent, discover and build notification workflows, a
 - Workflow discovery and proposals
 - Building workflows with Knock MCP
 - Implementation approach recommendations
+- Claiming a temporary account
 - Wrap-up next steps and dashboard return
 
 ### knock-notification-best-practices
@@ -67,6 +69,7 @@ Guidelines for working with the Knock CLI to manage workflows, templates, guides
 
 **Use when:**
 - Setting up a new Knock project or initializing the CLI
+- Creating a temporary Knock account and handing it to a person to claim
 - Pulling or pushing workflows, email layouts, guides, or partials
 - Modifying workflow templates (visual blocks vs HTML)
 - Working with in-app guides (banners, modals, announcements)
@@ -74,7 +77,7 @@ Guidelines for working with the Knock CLI to manage workflows, templates, guides
 - Managing message types and their schema
 
 **Categories covered:**
-- CLI installation and authentication (npm, Homebrew, service tokens)
+- CLI installation and authentication (npm, Homebrew, service tokens, dashboard login, temporary accounts)
 - Knock directory structure (knock.json, workflows, layouts, partials)
 - CLI commands reference (pull, push, validate, run)
 - Workflow templates (visual blocks, HTML mode, Liquid namespaces)
@@ -162,6 +165,18 @@ claude --plugin-dir ./skills
 ```
 
 This loads both the skills and the Knock MCP server, giving you access to notification best practices and Knock API tools.
+
+## Agent registration
+
+You don't need a Knock account to get started. Your agent can create a temporary account, build in it, and give you a link and code to claim it. Knock deletes a temporary account after 24 hours unless you claim it.
+
+CLI-based agents that use the `knock-setup` skill offer this when you don't have an account. You can also point any agent at [knock.app/auth.md](https://knock.app/auth.md):
+
+```
+Sign up for a Knock account by following the instructions at https://knock.app/auth.md
+```
+
+Agents that connect through the Knock MCP server, plugin, or connector sign in with a browser, where you can create an account instead. Learn more in the [agent registration docs](https://docs.knock.app/developer-tools/agent-registration).
 
 ## Usage
 

@@ -7,7 +7,7 @@ tags:
   - identify
   - production
 category: knock-setup
-last_updated: 2026-10-28
+last_updated: 2026-12-15
 ---
 
 # Import users into Knock
@@ -44,7 +44,7 @@ Keep findings short. Prefer reusing existing data-access helpers over inventing 
 
 ## 3. Secret API key in an env var
 
-Bulk identify needs a **secret** API key (`sk_*`) for the target Knock environment — not a public `pk_*` key. Create/copy it from the Knock dashboard (Developer → API keys for that environment).
+Bulk identify needs a **secret** API key (`sk_*`) for the target Knock environment — not a public `pk_*` key. Create/copy it from the Knock dashboard (Developer → API keys for that environment). On an unclaimed temporary account, have the user claim it first (`rules/claim-temporary-account.md`): they cannot open the dashboard until then, and Knock deletes imported users with the account if nobody claims it.
 
 Use env var name: `KNOCK_API_KEY`.
 
