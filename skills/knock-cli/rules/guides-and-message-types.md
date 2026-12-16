@@ -11,19 +11,19 @@ tags:
   - banners
   - modals
 category: knock-cli
-last_updated: 2026-10-28
+last_updated: 2026-12-16
 ---
 
 # Guides and message types
 
 ## Guides vs workflows
 
-**Guides are NOT part of the workflow system.** This is a critical distinction:
+Guides and workflows are separate resources, but a workflow can make a recipient eligible for a guide with an `in_app_guide` step:
 
 | Concept | Purpose | Model |
 |--------|---------|-------|
 | **Workflows** | Notification delivery | Triggered by events (API, user actions); sends email, SMS, push, in-app feed messages |
-| **Guides** | Lifecycle messaging | Rendered in-app based on targeting and activation rules; no workflow trigger |
+| **Guides** | Lifecycle messaging | Rendered in-app by your application based on targeting and activation rules |
 
 Use workflows for **notifications** (order confirmations, password resets, comment alerts). Use guides for **lifecycle messaging** such as:
 
@@ -33,7 +33,14 @@ Use workflows for **notifications** (order confirmations, password resets, comme
 - Welcome modals and onboarding
 - In-place promotional UI
 
-In-app feed messages in workflows are for notification-style content (e.g., "Someone commented on your post"). Guides power UI components that appear based on user state, audience membership, and page location.
+### `in_app_feed` vs `in_app_guide`
+
+These are different channel types, and an agent must not substitute one for the other:
+
+- **`in_app_feed`**: a workflow step that sends a notification-style message to the recipient's in-app feed (e.g., "Someone commented on your post"). The content lives in the workflow step's template.
+- **`in_app_guide`**: a guide's channel (the guide's `channel_key`), and also a workflow step type that references a guide by `guide_key`. The content lives in the guide, not in the workflow.
+
+If the user asks for a guide, banner, modal, or card, build a guide. If they want it to appear as part of a journey (for example, an upgrade card followed by a delayed email), build the guide and reference it from the workflow with an `in_app_guide` step. Do not replace it with an `in_app_feed` message.
 
 ## Message types overview
 
@@ -163,11 +170,13 @@ Use variant conditionals for variant-specific UI:
 
 ## Guide file structure
 
-Guides live under `guides/{key}/` in your Knock directory:
+Guides live under `guides/{key}/` in your Knock directory. `knock guide pull --all` also writes `groups.json` in the guides directory (see "Guide order and throttling"):
 
 ```
-guides/{guide-key}/
-└── guide.json
+guides/
+├── groups.json
+└── {guide-key}/
+    └── guide.json
 ```
 
 ### guide.json
@@ -215,6 +224,56 @@ guides/{guide-key}/
 
 The `values` object must include every field defined in the selected variant. For `button` fields, both `text` and `action` must be non-empty strings.
 
+## Guide order and throttling
+
+Each environment with an in-app guide channel has one guide group, with the key `default`. It sets the order guides are shown in and how long to wait between throttled guides. `knock guide pull --all` writes it to `guides/groups.json`, keyed by group key:
+
+```json
+{
+  "default": {
+    "display_interval": { "unit": "hours", "value": 24 },
+    "preview_url": null,
+    "display_sequence": {
+      "unthrottled": ["outage-banner"],
+      "throttled": ["welcome-modal", "upgrade-card"]
+    }
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `display_interval` | How long to wait after one throttled guide is shown before showing the next. `unit` is `minutes`, `hours`, or `days`. `null` clears it |
+| `preview_url` | URL used to preview guides from the dashboard. `null` clears it |
+| `display_sequence` | Guide keys in display order. `unthrottled` guides skip the display interval and come first |
+
+- `knock guide push --all` pushes the guides, then `groups.json`. Pushing a single guide never changes groups. Knock checks that every guide key in the sequence exists in the target environment.
+- Group changes take effect right away in that environment, including production. They are not committed, even with `--commit`, and are not promoted with guides.
+- After promoting guides, push `groups.json` to the destination with `knock guide push --all --groups-only --environment=<destination>`. A `groups.json` pulled from development lists every guide there, so first remove any guide that was not promoted.
+- Until the project has an in-app guide channel, there are no guide groups, and `knock guide pull --all` removes any `groups.json`.
+- `knock guide list-groups` and `knock guide get-group default` show what Knock holds.
+
+## Making recipients eligible from a workflow
+
+A workflow can make a recipient eligible for a guide with an `in_app_guide` channel step. When the step runs, Knock adds the recipient to a managed audience behind the guide's targeting. If the run includes a tenant, the recipient is added as a user-tenant pair.
+
+```json
+{
+  "ref": "upgrade_guide",
+  "type": "channel",
+  "channel_type": "in_app_guide",
+  "guide_key": "upgrade-card"
+}
+```
+
+- `guide_key` is required. The step has no `template` and needs no `channel_key`; the guide's content and channel stay in `guide.json`. `knock workflow new` scaffolds this step with `"guide_key": "<GUIDE KEY>"` for you to replace.
+- The guide must be **committed** in the same environment as the workflow before the workflow can reference it. Commit and promote the guide first, then the workflow, then any later changes to the guide's targeting. If the workflow is promoted first, `guide_key` doesn't resolve and the step is invalid there.
+- Eligibility is not display. The recipient must also pass the guide's own targeting and activation rules, and your application must fetch (or refetch) guides before it renders. Guide throttling still applies.
+- If the guide is later archived or returned to an uncommitted state, runs skip the step and log the error.
+- To target recipients only through the workflow, leave the guide's own audience empty.
+
+See https://docs.knock.app/designing-workflows/in-app-guide-step for details.
+
 ## Personalization
 
 Guide values support Liquid. Available namespaces:
@@ -250,6 +309,13 @@ Example:
 | `knock guide activate <key>` | Activate or deactivate a guide |
 | `knock guide open <key>` | Open guide in dashboard |
 | `knock guide generate-types` | Generate TypeScript/Python/Go/Ruby types for guides |
+| `knock guide list-groups` | List guide groups |
+| `knock guide get-group <key>` | Display a single guide group |
+| `knock guide archive <key>` | Archive a guide |
+| `knock guide unarchive <key>` | Restore an archived guide |
+| `knock guide discard <key>` | Discard a guide's uncommitted changes |
+
+For guide groups, see "Guide order and throttling". For `archive`, `unarchive`, and `discard`, see `rules/cli-commands-reference.md` → "Archive, unarchive, and discard".
 
 ### Message type commands
 
@@ -267,9 +333,9 @@ Example:
 
 ## Key gotchas
 
-### Guides are not workflows
+### Guides are not workflows, but workflows can reference them
 
-Do not treat guides like workflows. They have no steps that send notifications, no triggers, and no channel steps. They are rendered by your application via the guides API.
+A guide's `steps` hold content, not notifications, and your application renders the guide via the guides API. To connect a guide to a workflow, see "Making recipients eligible from a workflow".
 
 ### `knock guide new` scaffold is incomplete
 
@@ -362,11 +428,50 @@ knock guide new -k my-guide -n "My guide" -m my-type --force
 
 # 7. Push the guide
 knock guide push my-guide
+
+# 8. Optional: make recipients eligible from a workflow.
+#    Commit the guide first (with user approval), then add an in_app_guide step
+#    with "guide_key": "my-guide" to the workflow and push it.
+knock commit -m "Add my-guide" --resource-type=guide --resource-id=my-guide --force
+knock workflow push <workflow-key>
+```
+
+### Example: upgrade card followed by a delayed email
+
+When asked for an upgrade journey with an in-app guide card and a follow-up email, create and commit the guide as above, then reference it from the workflow. Do not use an `in_app_feed` step for the card:
+
+```json
+{
+  "name": "Upgrade journey",
+  "steps": [
+    {
+      "ref": "upgrade_card",
+      "type": "channel",
+      "channel_type": "in_app_guide",
+      "guide_key": "upgrade-card"
+    },
+    {
+      "ref": "wait_3_days",
+      "type": "delay",
+      "settings": { "delay_for": { "unit": "days", "value": 3 } }
+    },
+    {
+      "ref": "upgrade_email",
+      "type": "channel",
+      "channel_type": "email",
+      "channel_key": "<email-channel-key>",
+      "template": {
+        "subject": "Ready to upgrade?",
+        "visual_blocks@": "upgrade_email/visual_blocks.json"
+      }
+    }
+  ]
+}
 ```
 
 ## Best practices summary
 
-1. **Understand the model** — Guides are for lifecycle messaging; workflows are for notifications
+1. **Understand the model** — Guides are for lifecycle messaging; workflows are for notifications. A workflow can make a recipient eligible for a guide with an `in_app_guide` step, and never substitutes an `in_app_feed` message for a guide
 2. **Message type first** — Create or pull the message type before creating guides that use it
 3. **Commit before referencing** — Custom message types must be committed before guides can use them
 4. **Always add `channel_key` and `schema_semver`** — The CLI scaffold omits these required fields; add them manually before pushing
@@ -375,3 +480,4 @@ knock guide push my-guide
 7. **Discover keys** — Run `knock message-type list`, `knock guide list`, and `knock channel list` before creating
 8. **Push after changes** — Local edits are not persisted until pushed
 9. **Validate before push** — Use `knock guide validate` and `knock message-type validate` to catch errors early
+10. **Sync guide order after promoting** — Guide groups are not promoted; push `groups.json` with `knock guide push --all --groups-only --environment=<destination>`, after removing any guide that was not promoted

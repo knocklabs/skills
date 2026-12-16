@@ -11,7 +11,7 @@ tags:
   - gotchas
   - best-practices
 category: knock-cli
-last_updated: 2026-09-02
+last_updated: 2026-12-16
 ---
 
 # Workflow templates
@@ -56,14 +56,25 @@ Before creating workflows that use channels:
 1. Run `knock channel list` to see available channel keys
 2. Use the exact `key` values from the output for `channel_key` in workflow steps
 
-### Workflows do not support guide steps
+### Workflows reference guides with an `in_app_guide` step
 
-**Never add guide or message-type steps to a workflow.** Guides and workflows are completely separate systems in Knock:
+Guides and workflows are separate resources:
 
 - **Workflows** send notifications (email, SMS, push, in-app feed, webhook) and use function steps (delay, batch, branch, fetch).
-- **Guides** power lifecycle UI (banners, modals, cards) and are configured separately via `knock guide` commands.
+- **Guides** power lifecycle UI (banners, modals, cards). Their content and message types are managed with `knock guide` and `knock message-type` commands.
 
-There is no `guide` or `message-type` step type in `workflow.json`. If a user asks for in-app lifecycle messaging (announcements, upgrade prompts, onboarding), use guides (`rules/guides-and-message-types.md`), not workflows. If they want in-app notifications (e.g., "Someone commented on your post"), use a workflow with an `in_app_feed` step.
+A workflow can make a recipient eligible for a guide with an `in_app_guide` channel step that references a committed guide by `guide_key`. The step holds no guide content. Build the guide first (`rules/guides-and-message-types.md`), commit it, then add the step:
+
+```json
+{
+  "ref": "upgrade_guide",
+  "type": "channel",
+  "channel_type": "in_app_guide",
+  "guide_key": "upgrade-card"
+}
+```
+
+There is no `message-type` step type. If a user asks for in-app lifecycle messaging (announcements, upgrade prompts, onboarding), build a guide, and use an `in_app_guide` step when it should be part of a workflow. If they want in-app notifications (e.g., "Someone commented on your post"), use an `in_app_feed` step. Never substitute an `in_app_feed` step for a guide.
 
 ## Email template modes
 
@@ -322,6 +333,7 @@ Channel steps use `"type": "channel"` with a `channel_key` and `channel_type`. T
 | `push` | Push notifications |
 | `chat` | Chat app messages (Slack, Teams) |
 | `in_app_feed` | In-app notification feed |
+| `in_app_guide` | In-app guide eligibility (see "Workflows reference guides with an `in_app_guide` step") |
 | `webhook` | Webhook calls |
 
 ### Function steps (no template directories)

@@ -10,7 +10,7 @@ tags:
   - visual-blocks
   - templates
 category: knock-cli
-last_updated: 2026-10-28
+last_updated: 2026-12-16
 ---
 
 # Partials
@@ -217,6 +217,21 @@ knock partial validate --all
 knock partial get <partial-key>    # Display a single partial
 knock partial open <partial-key>   # Open in Knock dashboard
 ```
+
+### Archive, unarchive, or discard
+
+```bash
+knock partial archive <partial-key> --environment=<env> --force
+knock partial unarchive <partial-key> --environment=<env>
+knock partial discard <partial-key> --environment=<env> --force
+```
+
+- `archive` removes the partial from **every** environment and deletes its local directory, so unpushed changes in it are lost.
+- `unarchive` restores it in every environment. It does not prompt.
+- Both refuse a branch. Run `knock branch exit` first.
+- `discard` drops uncommitted changes in one environment or branch. It cannot be undone.
+
+See `rules/cli-commands-reference.md` → "Archive, unarchive, and discard".
 
 ## Creating a partial end-to-end
 
