@@ -12,8 +12,11 @@ tags:
   - resources
   - variables
   - assets
+  - archive
+  - tags
+  - preference-categories
 category: knock-cli
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 ---
 
 # CLI commands reference
@@ -22,7 +25,7 @@ last_updated: 2026-12-15
 
 ### Interactive prompts and the `--force` flag
 
-Many Knock CLI commands display interactive confirmation prompts that require user input. This is critical for AI agents and automated scripts, because commands will hang or default to "no" if input is not provided.
+Many Knock CLI commands display interactive confirmation prompts that require user input. This is critical for AI agents and automated scripts, because commands will hang or default to "no" if input is not provided. The workflow, guide, partial, and reusable-request `archive` and `discard` commands, `knock audience discard`, and `knock commit revert` instead fail in a terminal that is not interactive, with `Could not show the confirmation prompt because this is not an interactive terminal. Pass --force to skip it.`
 
 **Commands that prompt for confirmation (and support `--force`):**
 
@@ -36,8 +39,13 @@ Many Knock CLI commands display interactive confirmation prompts that require us
 | `knock pull` | Multiple directory creation prompts | When pulling resources that don't exist locally yet |
 | `knock commit promote` | Confirmation prompt | When promoting changes between environments |
 | `knock commit` | Confirmation prompt | When committing changes |
+| `knock commit revert <commit-id>` | Confirmation prompt | When reverting a commit. `--force` is required with `--json` |
 | `knock workflow activate` | Confirmation prompt | When activating/deactivating a workflow |
 | `knock guide activate` | Confirmation prompt | When activating/deactivating a guide |
+| `knock workflow archive <key>`, `knock guide archive <key>`, `knock partial archive <key>`, `knock reusable-request archive <key>` | Confirmation prompt | When archiving. `--force` is required with `--json` |
+| `knock audience archive <key>` | Confirmation prompt | When archiving an audience. Without a terminal, it cancels instead of failing, so always pass `--force` |
+| `knock workflow discard <key>`, `knock guide discard <key>`, `knock partial discard <key>`, `knock reusable-request discard <key>`, `knock audience discard <key>` | Confirmation prompt | When discarding uncommitted changes. `--force` is required with `--json` |
+| `knock tag pull`, `knock preference-category pull` | Confirmation prompt | Every time. With `--all`, the file is overwritten |
 | `knock variable pull` | Confirmation prompt | When pulling all variables into `variables.json`, or removing an entry that is not in Knock |
 | `knock variable push` | Confirmation prompt | When pushing variables (unlike other `push` commands) |
 | `knock variable delete <key>` | Confirmation prompt | When deleting a variable or clearing an environment override |
@@ -77,6 +85,7 @@ knock commit promote --only=<commit-id> --force
 - All `list` commands (`knock workflow list`, `knock channel list`, etc.)
 - All `push` commands (`knock workflow push <key>`, `knock push`, etc.), except `knock variable push`
 - All `validate` commands (`knock workflow validate <key>`, etc.)
+- All `unarchive` commands (`knock workflow unarchive <key>`, `knock guide unarchive <key>`, `knock partial unarchive <key>`, `knock reusable-request unarchive <key>`)
 - `knock whoami`
 - `knock headless status`
 - `knock headless claim` when you pass `--email`
@@ -101,10 +110,15 @@ The Knock CLI manages several resource types:
 | `translation` | Localization files | `knock translation` |
 | `partial` | Reusable template partials | `knock partial` |
 | `audience` | Audience definitions | `knock audience` |
+| `reusable-request` | Reusable HTTP requests that workflows can reference | `knock reusable-request` |
+| `goal` | Goals | `knock goal` |
+| `broadcast` | Broadcasts | `knock broadcast` |
 | `schema` | Item schemas for users, tenants, and objects | `knock schema` |
 | `commit` | Version control for changes | `knock commit` |
 | `variable` | Account-wide variables (`vars.<key>`) | `knock variable` |
 | `asset` | Account-wide image assets | `knock asset` |
+| `tag` | Account-wide tags | `knock tag` |
+| `preference-category` | Account-wide preference categories | `knock preference-category` |
 
 ### Global options
 
@@ -133,7 +147,9 @@ Sync all resources from Knock to your local project:
 knock pull --force
 ```
 
-This pulls all resource types into the configured `knockDir`.
+This pulls all resource types into the configured `knockDir`, including tags and preference categories, which go in the `config/` directory (see "Tag and preference category commands"). `include` and `exclude` key lists in `knock.json` limit which resources are pulled (see `rules/knock-directory-structure.md`).
+
+For tags, preference categories, and goals, a 401 or 403 response, or a 422 saying the feature is not enabled for the account, makes `knock pull` and `knock push` warn (`Skipping <directory or file>: …`) and carry on with the rest. Any other error, and any error on another resource type, stops the command.
 
 ### Pull specific resource types
 
@@ -196,7 +212,11 @@ Push all local resources to Knock:
 knock push
 ```
 
-This pushes all resources from the configured `knockDir` to Knock.
+This pushes all resources from the configured `knockDir` to Knock, starting with tags and preference categories (see "Tag and preference category commands").
+
+On a branch, `knock push --branch=<branch-slug>` skips the `config/` directory and prints `Skipping the config directory on a branch. Pass --include-config to push it.` Pass `--include-config` only when you mean to change tags and preference categories in every environment. Goals are not branched or committed, so `knock push --branch` still pushes goals straight to the environment.
+
+`include` and `exclude` key lists in `knock.json` limit which resources are pushed (see `rules/knock-directory-structure.md`).
 
 ### Push specific resource types
 
@@ -245,6 +265,7 @@ knock layout push default
 | `--all` | Push all resources of this type |
 | `--environment` | Target environment |
 | `--commit`, `-m` | Commit changes with a message after pushing |
+| `--include-config` | `knock push` only, with `--branch`: also push tags and preference categories, which changes them in every environment |
 
 ### Push and commit
 
@@ -299,6 +320,16 @@ knock workflow run <workflow-key> \
   --recipients='[{"id": "user-123"}]' \
   --data='{"order_id": "12345"}'
 ```
+
+### Archive, unarchive, or discard a workflow
+
+```bash
+knock workflow archive <workflow-key> --environment=<env> --force
+knock workflow unarchive <workflow-key> --environment=<env>
+knock workflow discard <workflow-key> --environment=<env> --force
+```
+
+An unarchived workflow comes back inactive. Run `knock workflow activate` in each environment to turn it on again. See "Archive, unarchive, and discard" before running any of these.
 
 ## Email layout commands
 
@@ -374,6 +405,26 @@ knock guide validate <guide-key>
 knock guide activate <guide-key> --environment <env> --status true
 knock guide activate <guide-key> --environment <env> --status false
 ```
+
+### Guide groups (order and throttling)
+
+```bash
+knock guide list-groups --environment=<env>                # List guide groups
+knock guide get-group default --environment=<env>          # Show the display interval, preview URL, and display sequence
+knock guide push --all --groups-only --environment=<env>   # Push only groups.json, not the guides
+```
+
+`knock guide pull --all` and `knock guide push --all` also pull and push `groups.json` in the guides directory. `--groups-only` requires `--all` and cannot be combined with `--commit` or `--allow-empty`. For what a guide group holds, and how to sync it after promoting guides, see `rules/guides-and-message-types.md` → "Guide order and throttling".
+
+### Archive, unarchive, or discard a guide
+
+```bash
+knock guide archive <guide-key> --environment=<env> --force
+knock guide unarchive <guide-key> --environment=<env>
+knock guide discard <guide-key> --environment=<env> --force
+```
+
+An unarchived guide comes back inactive in every environment. Run `knock guide activate` in each environment to turn it on again. See "Archive, unarchive, and discard".
 
 ### Other guide commands
 
@@ -479,7 +530,7 @@ knock commit list --no-promoted --environment=staging
 | Flag | Description |
 |------|-------------|
 | `--environment` | Target environment (defaults to the account's default environment) |
-| `--resource-type` | Filter by resource type: `workflow`, `email_layout`, `guide`, `message_type`, `partial`, `translation` |
+| `--resource-type` | Filter by resource type: `workflow`, `email_layout`, `guide`, `message_type`, `partial`, `translation`, `audience`, `reusable_request` |
 | `--resource-id` | Filter by resource key. Must be used with `--resource-type` |
 | `--[no-]promoted` | Show only promoted or unpromoted changes |
 
@@ -529,6 +580,24 @@ knock commit promote --only=<commit-id> --force
 - `--only` always promotes to the **next** environment in the account's sequence. You cannot specify a named destination environment with `--only`
 - When a commit is promoted, it receives a **new ID** in the higher environment. The promote response includes this new commit ID, which you can pass directly to a subsequent `--only` call to continue promoting up the chain (e.g., from an intermediate environment to production)
 - Alternatively, use `knock commit list --resource-type=<type> --resource-id=<key> --environment=<env>` to look up the current commit ID for a resource in any environment at any time
+
+### Revert commit
+
+Undo a commit by committing the resource's version from before it:
+
+```bash
+# Find the commit ID
+knock commit list --resource-type=workflow --resource-id=<workflow-key> --environment=<env>
+
+# Revert it
+knock commit revert <commit-id> --environment=<env> --force
+```
+
+- `--environment` is required. It names the environment the commit is in.
+- The revert is a new commit, so with environments enabled it can be promoted like any other commit.
+- Any uncommitted changes to that resource are discarded.
+- Most resources can only be reverted in the development environment or a branch.
+- `--json` without `--force` fails with `Pass --force to revert a commit when using --json.`
 
 ## Translation commands
 
@@ -615,7 +684,67 @@ knock audience open <audience-key>   # Open in dashboard
 knock audience archive <audience-key> --environment=<env>
 ```
 
-> **Warning:** Archiving affects **all** environments and cannot be undone. `--environment` is required on this command, and `--force` skips the confirmation prompt.
+> **Warning:** Archiving affects **all** environments and cannot be undone. Audiences have no unarchive command. `--environment` is required on this command, and `--force` skips the confirmation prompt.
+
+### Discard audience changes
+
+```bash
+knock audience discard <audience-key> --environment=<env> --force
+```
+
+Returns the audience to its last committed version in that environment. Audiences aren't branched, so this refuses a branch: run `knock branch exit` first. See "Archive, unarchive, and discard".
+
+## Archive, unarchive, and discard
+
+These commands exist for workflows, guides, partials, and reusable requests (`knock workflow archive`, `knock guide unarchive`, `knock partial discard`, `knock reusable-request archive`, and so on). Audiences have `archive` and `discard` only. Each one takes `--environment`, which is required.
+
+**Archive** removes the resource from **every** environment, not only the one you pass, and frees its key for a new resource.
+
+- Workflow, guide, partial, and reusable-request archive refuse a branch. Run `knock branch exit` first.
+- For those four, if a local copy exists in the knock directory (or in `--workflows-dir`, `--guides-dir`, `--partials-dir`, or `--reusable-requests-dir`), archive deletes that directory so a later push does not create the resource again. Unpushed changes in it are lost, even with `--force`.
+- `knock audience archive` does neither: it does not delete a local copy, so remove the local directory yourself so a later push does not try to create the audience again.
+- Workflows, guides, partials, and reusable requests can be restored with `unarchive`. Audiences cannot.
+- Goals and broadcasts also have `archive`, but it affects a single environment. See `knock goal archive --help` and `knock broadcast archive --help`.
+
+**Unarchive** restores an archived resource by its original key, in every environment. It does not prompt, and it also refuses a branch. When a key was archived more than once, the most recent archive is restored.
+
+**Discard** drops the uncommitted changes to a resource in one environment or branch and returns it to its last committed version. It cannot be undone, and Knock refuses it for a resource that has never been committed. `knock audience discard` refuses a branch.
+
+Archive and discard prompt for confirmation, so pass `--force`. See "Interactive prompts and the `--force` flag" for how each one behaves without a terminal.
+
+```bash
+# Drop uncommitted edits to a workflow in development, then pull the committed version
+knock workflow discard <workflow-key> --environment=development --force
+knock workflow pull <workflow-key> --environment=development --force
+```
+
+## Tag and preference category commands
+
+Tags and preference categories are account-wide. They have no environment, branch, or commit, and a push takes effect in every environment immediately. Each command group has `list`, `get`, `pull`, and `push`.
+
+`knock pull` writes them to the `config/` directory in the knock directory, and `knock push` sends them before every other resource:
+
+- `config/tags.json`: an object keyed by tag name, with `description` and `color`
+- `config/preference_categories.json`: an array of category names. Archived preference categories are left out
+
+```bash
+knock tag list
+knock tag get <tag-name>
+knock tag pull --all --force                 # Overwrites config/tags.json
+knock tag push --all                         # Push every tag in tags.json
+knock tag push <tag-name>                    # Push one tag
+
+knock preference-category list
+knock preference-category get <category-name>
+knock preference-category pull --all --force # Overwrites config/preference_categories.json
+knock preference-category push --all
+knock preference-category push <category-name>
+```
+
+- `pull` always prompts, so pass `--force`. `push` never prompts.
+- `push` creates entries that don't exist yet and leaves entries that are missing from the file as they are. It does not delete anything.
+- `knock tag push` sends both `description` and `color`. A field left out of `tags.json` is set to null, so keep both fields when editing.
+- Use `--config-dir` to read or write a different directory.
 
 ## Schema commands
 
@@ -982,7 +1111,7 @@ Validate a resource locally to surface structural errors before pushing:
 knock workflow validate <key>
 ```
 
-Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands, `knock whoami`, `knock signup`, `knock headless status` / `claim`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, and `knock asset upload` / `archive`. This makes error details easier to inspect:
+Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands (including `knock guide list-groups` / `get-group`), `knock whoami`, `knock signup`, `knock headless status` / `claim`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, `knock asset upload` / `archive`, `knock commit revert`, the workflow, guide, partial, and reusable-request `archive` / `unarchive` / `discard` commands, and `knock audience discard`. Commands not documented in this skill, such as `knock broadcast`, may also accept it; check `--help`. This makes error details easier to inspect:
 
 ```bash
 knock workflow get <key> --json

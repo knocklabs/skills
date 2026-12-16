@@ -10,7 +10,7 @@ tags:
   - workflows
   - layouts
 category: knock-cli
-last_updated: 2026-11-05
+last_updated: 2026-12-16
 ---
 
 # Knock directory structure
@@ -32,9 +32,31 @@ Running `knock init` creates a `knock.json` file in the current directory. This 
 
 | Property | Description |
 |----------|-------------|
-| `knockDir` | Path to the directory containing Knock resources |
+| `knockDir` | Path to the directory containing Knock resources (required) |
+| `workflows`, `partials`, `layouts`, `message-types`, `guides`, `audiences`, `goals`, `reusable-requests` | Optional `include` and `exclude` key lists for that resource directory (see below) |
 
 `knockDir` has no default value. The `.knock` above is the prefilled answer to the `init` prompt, and you can enter any path you like. `.knock` is a hidden directory.
+
+### Filtering resource keys
+
+Each resource directory name can take `include` and `exclude` lists of keys, to limit which resources the bulk commands pull and push:
+
+```json
+{
+  "$schema": "https://schemas.knock.app/cli/knock.json",
+  "knockDir": ".knock",
+  "workflows": { "exclude": ["legacy-*"] },
+  "guides": { "include": ["onboarding-*", "upgrade-prompt"] }
+}
+```
+
+- `include` is an allowlist: only matching keys are kept. `"include": []` keeps nothing.
+- `exclude` drops matching keys, and wins over `include`.
+- `*` matches any run of characters, and matching ignores case.
+- The filter applies to `knock pull`, `knock push`, and each resource's `pull`, `push`, and `validate` with `--all`. A command that names a key, such as `knock workflow push <key>`, is not filtered.
+- An `--all` pull does not write or prune filtered keys, so a local copy of an excluded resource stays on disk. `knock push` skips a resource type when every directory in it is filtered out.
+- Translations, tags, and preference categories cannot be filtered.
+- A resource's filter object accepts only `include` and `exclude`. Any other key is an error that names the file and the bad property, such as `Unrecognized key: "exlude"` at `workflows`. The CLI reads `knock.json` before every command, so an invalid file breaks every command until it is fixed.
 
 When `knock.json` is present, all CLI operations use `knockDir` as the root for reading and writing resources. The CLI locates `knock.json` by walking up from the current directory, but a relative `knockDir` resolves against the **current working directory**, not against the location of `knock.json`. Running a command from a subdirectory will therefore look for the resources directory in the wrong place — run CLI commands from the directory that contains `knock.json`.
 
@@ -52,11 +74,15 @@ When `knock.json` is absent, there is no configured root. Resource subcommands f
 | `knock message-type pull/push/validate` | `--message-types-dir` |
 | `knock translation pull/push/validate` | `--translations-dir` |
 | `knock audience pull/push/validate` | `--audiences-dir` |
+| `knock reusable-request pull/push/validate` | `--reusable-requests-dir` |
+| `knock goal pull/push/validate` | `--goals-dir` |
 | `knock schema pull/push` | `--schemas-dir` |
+| `knock tag pull/push`, `knock preference-category pull/push` | `--config-dir` |
+| `knock workflow archive`, `knock guide archive`, `knock partial archive`, `knock reusable-request archive` | `--workflows-dir`, `--guides-dir`, `--partials-dir`, `--reusable-requests-dir` (where to find the local copy to delete) |
 
-These directory flags exist only on the `pull`, `push`, and `validate` subcommands; `get`, `list`, `open`, and `new` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
+These directory flags exist only on the `pull`, `push`, and `validate` subcommands, plus the workflow, guide, partial, and reusable-request `archive` commands; `get`, `list`, `open`, `new`, `unarchive`, and `discard` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
 
-Each per-resource flag also depends on `--all`, so pass it as `knock workflow pull --all --workflows-dir=<path>`. `--schemas-dir` is the exception and works with or without `--all`.
+On `pull`, `push`, and `validate`, each per-resource flag also depends on `--all`, so pass it as `knock workflow pull --all --workflows-dir=<path>`. `--schemas-dir` and `--config-dir` are exceptions and work with or without `--all`.
 
 ## Directory layout
 
@@ -79,6 +105,14 @@ The knock directory contains subdirectories for each resource type. These names 
 │       ├── html_layout.html      # HTML template; .mjml for MJML layouts
 │       └── text_layout.txt       # Plaintext layout template
 │
+├── reusable-requests/            # Reusable HTTP requests that workflows can reference
+│   └── {reusable-request-key}/
+│       └── reusable_request.json # Reusable request definition
+│
+├── goals/                        # Goals
+│   └── {goal-key}/
+│       └── goal.json             # Goal definition
+│
 ├── workflows/                    # Workflow definitions
 │   └── {workflow-key}/           # One directory per workflow
 │       ├── workflow.json         # Main workflow definition
@@ -91,8 +125,13 @@ The knock directory contains subdirectories for each resource type. These names 
 │       └── preview.html          # Optional; Liquid template for dashboard preview
 │
 ├── guides/                       # In-app guides (lifecycle messaging)
+│   ├── groups.json               # Guide order and throttling
 │   └── {guide-key}/
 │       └── guide.json            # Guide definition and content
+│
+├── config/                       # Tags and preference categories
+│   ├── tags.json                 # Tags
+│   └── preference_categories.json  # Preference categories
 │
 ├── translations/                 # Translation files
 │   └── {locale}/                 # Directory per locale code
@@ -108,7 +147,9 @@ The knock directory contains subdirectories for each resource type. These names 
 └── variables.json                # Account-wide variables, keyed by variable key
 ```
 
-`knock pull` and `knock push` operate on audiences, partials, layouts, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, and variables with `knock variable pull` and `knock variable push`.
+`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, and broadcasts with `knock broadcast` commands.
+
+Tags and preference categories in `config/` are account-wide: pushing them changes every environment right away, with no commit. `knock push --branch` skips `config/` unless you pass `--include-config`.
 
 Commit history lives in Knock and is reached with `knock commit list` and related commands.
 
@@ -213,13 +254,19 @@ A directory is recognized as an email layout when it contains a `layout.json` fi
 Guides are in-app UI components for lifecycle messaging (banners, modals, announcements). Each guide lives in its own directory:
 
 ```
-guides/{guide-key}/
-└── guide.json                    # Guide definition with steps and content
+guides/
+├── groups.json                   # Guide order and throttling
+└── {guide-key}/
+    └── guide.json                # Guide definition with steps and content
 ```
 
 ### guide.json
 
 A guide contains a `name` and a `steps` array. Each step references a message type via `schema_key` and `schema_variant_key`, with content in `values`. See the guides and message types rule file for full details.
+
+### groups.json
+
+Guide order and throttling for the environment, pulled and pushed with `knock guide pull --all` and `knock guide push --all`. See `rules/guides-and-message-types.md` → "Guide order and throttling".
 
 ## Message types
 
@@ -278,6 +325,10 @@ Resources are identified by their directory name (the key):
 | Message Type | Directory name under `message-types/` | `message-types/banner/` → key: `banner` |
 | Partial | Directory name under `partials/` | `partials/footer/` → key: `footer` |
 | Audience | Directory name under `audiences/` | `audiences/new-signups/` → key: `new-signups` |
+| Reusable request | Directory name under `reusable-requests/` | `reusable-requests/fetch-account/` → key: `fetch-account` |
+| Goal | Directory name under `goals/` | `goals/completed-onboarding/` → key: `completed-onboarding` |
+
+Tags and preference categories are not directories. They are entries in `config/tags.json` (keyed by tag name) and `config/preference_categories.json`, and commands address them by name, such as `knock tag push <tag-name>`.
 
 This key is used in CLI commands:
 
