@@ -158,7 +158,7 @@ The knock directory contains subdirectories for each resource type. These names 
 └── variables.json                # Account-wide variables, keyed by variable key
 ```
 
-`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, and broadcasts and warehouse syncs with `knock broadcast` and `knock warehouse-sync` commands (see `rules/broadcasts-and-warehouse-syncs.md`).
+`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, broadcasts with `knock broadcast` commands (see `rules/broadcasts.md`), and warehouse syncs with `knock warehouse-sync` commands (see `rules/warehouse-syncs.md`).
 
 Tags and preference categories in `config/` are account-wide: pushing them changes every environment right away, with no commit. `knock push --branch` skips `config/` unless you pass `--include-config`.
 

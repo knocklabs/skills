@@ -782,7 +782,7 @@ These commands exist for workflows, guides, partials, and reusable requests (`kn
 - For those four, if a local copy exists in the knock directory (or in `--workflows-dir`, `--guides-dir`, `--partials-dir`, or `--reusable-requests-dir`), archive deletes that directory so a later push does not create the resource again. Unpushed changes in it are lost, even with `--force`.
 - `knock audience archive` does neither: it does not delete a local copy, so remove the local directory yourself so a later push does not try to create the audience again.
 - Workflows, guides, partials, and reusable requests can be restored with `unarchive`. Audiences cannot.
-- Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. For broadcasts, see `rules/broadcasts-and-warehouse-syncs.md`.
+- Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. For broadcasts, see `rules/broadcasts.md`.
 
 **Unarchive** restores an archived resource by its original key, in every environment. It does not prompt, and it also refuses a branch. When a key was archived more than once, the most recent archive is restored.
 

@@ -17,7 +17,8 @@ The Knock CLI skill includes detailed rule sets covering:
 4. **Workflow templates** - Structures, patterns, and best practices for workflows and templates
 5. **Guides and message types** - Working with in-app guides for lifecycle messaging and message types as their schema
 6. **Partials** - Reusable template building blocks for email design systems
-7. **Broadcasts and warehouse syncs** - One-time sends to an audience, and syncs from a data warehouse
+7. **Broadcasts** - One-time sends to an audience
+8. **Warehouse syncs** - Syncs from a data warehouse into Knock
 
 ## How to use this skill
 
@@ -85,11 +86,17 @@ When building reusable email components (callouts, quote blocks, comment cards):
    - Run `knock partial new -k <key> -n "Name" -t html --force` to scaffold
    - Add `input_schema` and edit content; validate and push with `knock partial push <key>`
 
-### For broadcasts and warehouse syncs
+### For broadcasts
 
-1. **Use the broadcasts and warehouse syncs rule** (`rules/broadcasts-and-warehouse-syncs.md`)
+1. **Use the broadcasts rule** (`rules/broadcasts.md`)
    - Test a broadcast with `knock broadcast run --sandbox-mode`
    - Never run `knock broadcast send` until the user approves it. It messages the whole audience, and a sent broadcast can't be cancelled
+
+### For warehouse syncs
+
+1. **Use the warehouse syncs rule** (`rules/warehouse-syncs.md`)
+   - Run `knock warehouse list` to check that a warehouse is connected. The CLI can't connect one
+   - `knock warehouse-sync push` saves a draft, and `knock warehouse-sync run` uses the published version
 
 ### When there is no command for a task
 
@@ -123,7 +130,8 @@ When making changes to workflows or templates:
 - `rules/workflow-templates.md` - Workflow and template structures and best practices
 - `rules/guides-and-message-types.md` - Guides and message types for lifecycle messaging
 - `rules/partials.md` - Partials and reusable template building blocks
-- `rules/broadcasts-and-warehouse-syncs.md` - Broadcasts and warehouse syncs
+- `rules/broadcasts.md` - Creating, testing, and sending broadcasts
+- `rules/warehouse-syncs.md` - Managing and running warehouse syncs
 
 ## Quick reference
 
