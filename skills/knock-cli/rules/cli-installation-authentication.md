@@ -157,7 +157,9 @@ knock whoami
 knock logout
 ```
 
-From v1.8.2, `knock logout` clears the `knock login` session and also removes a service token saved by `knock signup`. That token is shown only once, so don't log out of a temporary account that is still in use. `knock logout` does not unset `KNOCK_SERVICE_TOKEN`.
+From v1.8.2, `knock logout` clears the `knock login` session and also removes a service token saved by `knock signup`. It leaves `KNOCK_SERVICE_TOKEN` and `--service-token` alone.
+
+> **Warning:** Don't log out while a temporary account is unclaimed and still in use. The saved token is the only copy, and without it you can't work in the account or get a claim link. Have a person claim the account first.
 
 ### Method 3: Temporary account (agent registration)
 
@@ -302,7 +304,7 @@ This creates a `knock.json` configuration file in your project root. See the dir
 **A temporary account expired or stopped working**
 - Knock deletes an unclaimed account and its token after 24 hours. Nothing in it can be recovered, but local files from `knock pull` can be pushed to another account
 - Ask the user before you create a new account
-- The expired token stays in the Knock config, and `knock signup` won't replace it. Run `knock logout` to remove it before you run `knock signup` again. Otherwise the new token is not saved. `knock logout` also ends any `knock login` session. Before v1.8.2 it leaves the token in place, so update the CLI first
+- The expired token stays in the Knock config, and `knock signup` won't replace it. Run `knock logout` to remove it before you run `knock signup --force` again. Otherwise the new token is not saved. `knock logout` also ends any `knock login` session. Before v1.8.2 it leaves the token in place, so update the CLI first
 
 **"This endpoint is only available to tokens issued for a headless account"**
 - `knock headless status` and `knock headless claim` work only with the token from `knock signup`. The CLI is using another credential, or this is a regular account that does not need a claim
