@@ -19,7 +19,7 @@ last_updated: 2026-12-23
 
 ### The knock.json file
 
-Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. Pass `--knock-dir=<dir>` to set the resources directory without a prompt (needs a CLI newer than v1.8.2). Otherwise the command prompts for it and suggests `.knock`, so accepting the default produces:
+Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. Pass `--knock-dir=<dir>` to set the resources directory without a prompt (v1.8.3 or later). Otherwise the command prompts for it and suggests `.knock`, so accepting the default produces:
 
 ```json
 {
@@ -55,7 +55,7 @@ Each resource directory name can take `include` and `exclude` lists of keys, to 
 - `*` matches any run of characters, and matching ignores case.
 - The filter applies to `knock pull`, `knock push`, and each resource's `pull`, `push`, and `validate` with `--all`. A command that names a key, such as `knock workflow push <key>`, is not filtered.
 - An `--all` pull does not write or prune filtered keys, so a local copy of an excluded resource stays on disk. `knock push` skips a resource type when every directory in it is filtered out.
-- Translations, tags, and preference categories cannot be filtered.
+- Translations, tags, preference categories, broadcasts, and warehouse syncs cannot be filtered. The CLI ignores a filter for them without an error.
 - A resource's filter object accepts only `include` and `exclude`. Any other key is an error that names the file and the bad property, such as `Unrecognized key: "exlude"` at `workflows`. The CLI reads `knock.json` before every command, so an invalid file breaks every command until it is fixed.
 
 When `knock.json` is present, all CLI operations use `knockDir` as the root for reading and writing resources. The CLI locates `knock.json` by walking up from the current directory, but a relative `knockDir` resolves against the **current working directory**, not against the location of `knock.json`. Running a command from a subdirectory will therefore look for the resources directory in the wrong place — run CLI commands from the directory that contains `knock.json`.
@@ -76,11 +76,13 @@ When `knock.json` is absent, there is no configured root. Resource subcommands f
 | `knock audience pull/push/validate` | `--audiences-dir` |
 | `knock reusable-request pull/push/validate` | `--reusable-requests-dir` |
 | `knock goal pull/push/validate` | `--goals-dir` |
+| `knock broadcast pull/push/validate` | `--broadcasts-dir` |
+| `knock warehouse-sync pull/push/validate` | `--warehouse-syncs-dir` |
 | `knock schema pull/push` | `--schemas-dir` |
 | `knock tag pull/push`, `knock preference-category pull/push` | `--config-dir` |
-| `knock workflow archive`, `knock guide archive`, `knock partial archive`, `knock reusable-request archive` | `--workflows-dir`, `--guides-dir`, `--partials-dir`, `--reusable-requests-dir` (where to find the local copy to delete) |
+| `knock workflow archive`, `knock guide archive`, `knock partial archive`, `knock reusable-request archive`, `knock broadcast archive` | `--workflows-dir`, `--guides-dir`, `--partials-dir`, `--reusable-requests-dir`, `--broadcasts-dir` (where to find the local copy to delete) |
 
-These directory flags exist only on the `pull`, `push`, and `validate` subcommands, plus the workflow, guide, partial, and reusable-request `archive` commands; `get`, `list`, `open`, `new`, `unarchive`, and `discard` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
+These directory flags exist only on the `pull`, `push`, and `validate` subcommands, plus the workflow, guide, partial, reusable-request, and broadcast `archive` commands; `get`, `list`, `open`, `new`, `unarchive`, and `discard` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
 
 On `pull`, `push`, and `validate`, each per-resource flag also depends on `--all`, so pass it as `knock workflow pull --all --workflows-dir=<path>`. `--schemas-dir` and `--config-dir` are exceptions and work with or without `--all`.
 
@@ -129,6 +131,15 @@ The knock directory contains subdirectories for each resource type. These names 
 │   └── {guide-key}/
 │       └── guide.json            # Guide definition and content
 │
+├── broadcasts/                   # Broadcasts; not in knock pull/push
+│   └── {broadcast-key}/
+│       ├── broadcast.json        # Broadcast definition
+│       └── {step-ref}/           # Channel step content
+│
+├── warehouse-syncs/              # Warehouse syncs; not in knock pull/push
+│   └── {warehouse-sync-key}/
+│       └── warehouse_sync.json   # Warehouse sync definition
+│
 ├── config/                       # Tags and preference categories
 │   ├── tags.json                 # Tags
 │   └── preference_categories.json  # Preference categories
@@ -147,7 +158,7 @@ The knock directory contains subdirectories for each resource type. These names 
 └── variables.json                # Account-wide variables, keyed by variable key
 ```
 
-`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, and broadcasts with `knock broadcast` commands.
+`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, broadcasts with `knock broadcast` commands (see `rules/broadcasts.md`), and warehouse syncs with `knock warehouse-sync` commands (see `rules/warehouse-syncs.md`).
 
 Tags and preference categories in `config/` are account-wide: pushing them changes every environment right away, with no commit. `knock push --branch` skips `config/` unless you pass `--include-config`.
 

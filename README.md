@@ -75,6 +75,9 @@ Guidelines for working with the Knock CLI to manage workflows, templates, guides
 - Working with in-app guides (banners, modals, announcements)
 - Creating reusable email partials for design systems
 - Managing message types and their schema
+- Creating, testing, and sending broadcasts
+- Managing goals, reusable requests, and warehouse syncs
+- Calling the Management API from the terminal
 
 **Categories covered:**
 - CLI installation and authentication (npm, Homebrew, service tokens, dashboard login, temporary accounts)
@@ -83,6 +86,7 @@ Guidelines for working with the Knock CLI to manage workflows, templates, guides
 - Workflow templates (visual blocks, HTML mode, Liquid namespaces)
 - Guides and message types (lifecycle messaging vs notifications)
 - Partials (reusable blocks, input_schema, visual block editor)
+- Broadcasts, warehouse syncs, goals, and reusable requests
 
 ### knock-product-messaging-strategy
 

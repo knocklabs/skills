@@ -20,7 +20,9 @@ last_updated: 2026-12-23
 
 ### Prerequisites
 
-The Knock CLI requires Node.js 18+ or can be installed via Homebrew on macOS.
+The Knock CLI requires Node.js 22 or later (v1.5.1 to v1.8.2 require Node.js 24), or can be installed via Homebrew on macOS.
+
+Keep `@latest` in the npm command below. Without it, npm can install an older version that supports the installed Node.js but has no `knock signup`.
 
 ### Installation methods
 
@@ -62,11 +64,25 @@ knock pull --force
 knock commit -m "Update workflow" --resource-type=workflow --resource-id=<workflow-key> --force
 ```
 
-Some commands like `knock init`, `knock login`, and `knock workflow new` are fully interactive and don't support `--force`. Where a command has explicit flags (e.g., `--key`, `--steps` on `knock workflow new`), use them to avoid prompts. For `knock init`, pass `--knock-dir=<dir>`. On CLI v1.8.2 and earlier that flag doesn't exist, so write `knock.json` directly.
+Always pass `--force` to the `new` commands too, along with their other flags (e.g., `--key`, `--name`, and `--steps` on `knock workflow new`). Without `--force` and without a terminal, `knock workflow new` and the other `new` commands that confirm the directory create nothing and still exit 0.
+
+`knock init` and `knock login` don't support `--force`. For `knock init`, pass `--knock-dir=<dir>` (v1.8.3 or later; on earlier versions, write `knock.json` directly). `knock login` needs a person in a browser.
 
 See the CLI commands reference (`rules/cli-commands-reference.md`) for a full table of which commands prompt, which support `--force`, and which are safe to run directly.
 
 ## Authentication
+
+### Commands that work without a login
+
+From v1.8.3, commands that only write local files run without a login or service token: `knock init`, `knock branch exit`, and every `new` command, with these limits:
+
+- `--push` always needs a login. The command checks before it writes any files.
+- `knock guide new` needs a login unless you pass `--template`, because it looks up the message type's fields.
+- `knock workflow new` and `knock broadcast new` can't look up your channels, so they write placeholders such as `<EMAIL CHANNEL KEY>`. Once you're authenticated, run `knock channel list` and replace every placeholder before you push.
+
+`knock mapi list` also works without a login. Everything else needs one, including every `validate` command, because Knock's API does the validation.
+
+### Authentication methods
 
 The Knock CLI supports three authentication methods:
 
@@ -108,6 +124,15 @@ knock pull --service-token=<your-service-token>
 - Rotate tokens periodically
 - Never commit tokens to version control
 
+**Accounts in the EU region:** a service token doesn't say which region its account is in, so set the region too (v1.6.5 or later):
+
+```bash
+export KNOCK_REGION=eu
+
+# Or pass it to one command
+knock pull --region=eu
+```
+
 ### Method 2: Dashboard account authentication
 
 For local development, you can authenticate using your Knock dashboard account.
@@ -132,7 +157,9 @@ knock whoami
 knock logout
 ```
 
-`knock logout` clears only the `knock login` session. It does not remove a service token saved by `knock signup`.
+From v1.8.2, `knock logout` clears the `knock login` session and also removes a service token saved by `knock signup`. It leaves `KNOCK_SERVICE_TOKEN` and `--service-token` alone.
+
+> **Warning:** Don't log out while a temporary account is unclaimed and still in use. The saved token is the only copy, and without it you can't work in the account or get a claim link. Have a person claim the account first.
 
 ### Method 3: Temporary account (agent registration)
 
@@ -232,6 +259,7 @@ Branch commands operate in development. Promotion moves committed changes throug
 | Variable | Description |
 |----------|-------------|
 | `KNOCK_SERVICE_TOKEN` | Service token for authentication |
+| `KNOCK_REGION` | Region the account is in: `us` or `eu`. Same as `--region` |
 | `KNOCK_API_ORIGIN` | Custom API origin (rarely needed) |
 
 ## Project initialization
@@ -239,7 +267,7 @@ Branch commands operate in development. Promotion moves committed changes throug
 Initialize your project. This doesn't need a login:
 
 ```bash
-knock init --knock-dir=./knock
+knock init --knock-dir=./knock   # --knock-dir needs v1.8.3 or later
 ```
 
 This creates a `knock.json` configuration file in your project root. See the directory structure documentation for details on this file.
@@ -252,7 +280,8 @@ This creates a `knock.json` configuration file in your project root. See the dir
 - The CLI is not installed or not in PATH
 - Try reinstalling: `npm install -g @knocklabs/cli@latest`
 
-**"Authentication required"**
+**"Authentication required"** (`No token found` before v1.8.2)
+- No credential is set
 - Set the `KNOCK_SERVICE_TOKEN` environment variable
 - Or run `knock login` for interactive authentication
 - Or, if the user has no Knock account, create a temporary one with `knock signup --force`
@@ -260,6 +289,7 @@ This creates a `knock.json` configuration file in your project root. See the dir
 **"Invalid service token"**
 - Verify the token is correct and hasn't been revoked
 - Check if the token has access to the target environment
+- If the account is in the EU region, pass `--region=eu` or set `KNOCK_REGION=eu`
 - If the token came from `knock signup`, the temporary account may have expired. See below
 
 **"Permission denied"**
@@ -274,7 +304,7 @@ This creates a `knock.json` configuration file in your project root. See the dir
 **A temporary account expired or stopped working**
 - Knock deletes an unclaimed account and its token after 24 hours. Nothing in it can be recovered, but local files from `knock pull` can be pushed to another account
 - Ask the user before you create a new account
-- The expired token stays in the Knock config, and `knock logout` does not remove it. Ask the user to remove `serviceToken` from the Knock CLI's config file (`~/.config/knock/config.json`, or `%LOCALAPPDATA%\knock\config.json` on Windows) before you run `knock signup` again. Otherwise the new token is not saved
+- The expired token stays in the Knock config, and `knock signup` won't replace it. Run `knock logout` to remove it before you run `knock signup --force` again. Otherwise the new token is not saved. `knock logout` also ends any `knock login` session. Before v1.8.2 it leaves the token in place, so update the CLI first
 
 **"This endpoint is only available to tokens issued for a headless account"**
 - `knock headless status` and `knock headless claim` work only with the token from `knock signup`. The CLI is using another credential, or this is a regular account that does not need a claim
