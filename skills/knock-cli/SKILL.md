@@ -121,8 +121,8 @@ knock signup --force                     # Create the account and save its servi
 knock headless status                    # Check its status and when it expires
 knock headless claim --email <email>     # Get a link and code for a person to claim it
 
-# Initialize a new project (interactive; prompts for the resources directory)
-knock init
+# Initialize a new project (--knock-dir skips the prompt; needs a CLI newer than v1.8.2)
+knock init --knock-dir=./knock
 
 # Pull all resources from Knock (--force skips confirmation prompts)
 knock pull --force

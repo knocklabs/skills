@@ -16,7 +16,7 @@ tags:
   - tags
   - preference-categories
 category: knock-cli
-last_updated: 2026-12-16
+last_updated: 2026-12-23
 ---
 
 # CLI commands reference
@@ -71,7 +71,7 @@ knock commit promote --only=<commit-id> --force
 
 | Command | Behavior |
 |---------|----------|
-| `knock init` | Interactive prompt for the resources directory. It takes no directory flag, so have the user run it, or write `knock.json` directly. If a `knock.json` already exists, there is no need to run `knock init`. |
+| `knock init` | Interactive prompt for the resources directory. Pass `--knock-dir=<dir>` to skip it. On CLI v1.8.2 and earlier the flag doesn't exist, so write `knock.json` directly. If a `knock.json` already exists, there is no need to run `knock init`. |
 | `knock login` | Opens a browser window for authentication. Must be run manually by the user. |
 | `knock headless claim` | Asks for an email. Pass `--email` to skip the prompt. Without a terminal, `--email` is required. |
 | `knock workflow new` | Interactive step selection. Use `--key` and `--steps` flags to skip prompts. |
@@ -925,10 +925,10 @@ knock asset archive <asset-id> --force
 Create a new knock.json configuration:
 
 ```bash
-knock init
+knock init --knock-dir=./knock
 ```
 
-This interactive command asks for the knock directory location and creates the configuration file.
+This creates the configuration file and the resources directory. Without `--knock-dir`, the command prompts for the directory. The flag needs a CLI newer than v1.8.2. The command doesn't need a login.
 
 ### Whoami
 
@@ -995,8 +995,8 @@ The link and code last 10 minutes. Running the command again replaces them.
 # 1. Authenticate (or run `knock signup --force` when the user has no Knock account)
 export KNOCK_SERVICE_TOKEN=<your-token>
 
-# 2. Initialize project (interactive; prompts for the resources directory)
-knock init
+# 2. Initialize project
+knock init --knock-dir=./knock
 
 # 3. Pull existing resources (--force skips confirmation prompts)
 knock pull --force
