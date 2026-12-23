@@ -10,7 +10,7 @@ tags:
   - workflows
   - layouts
 category: knock-cli
-last_updated: 2026-12-16
+last_updated: 2026-12-23
 ---
 
 # Knock directory structure
@@ -19,7 +19,7 @@ last_updated: 2026-12-16
 
 ### The knock.json file
 
-Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. The command prompts for the resources directory and suggests `.knock`, so accepting the default produces:
+Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. Pass `--knock-dir=<dir>` to set the resources directory without a prompt (needs a CLI newer than v1.8.2). Otherwise the command prompts for it and suggests `.knock`, so accepting the default produces:
 
 ```json
 {

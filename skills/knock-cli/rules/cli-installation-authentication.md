@@ -62,7 +62,7 @@ knock pull --force
 knock commit -m "Update workflow" --resource-type=workflow --resource-id=<workflow-key> --force
 ```
 
-Some commands like `knock init`, `knock login`, and `knock workflow new` are fully interactive and don't support `--force`. Where a command has explicit flags (e.g., `--key`, `--steps` on `knock workflow new`), use them to avoid prompts. `knock init` takes no such flags, so either have the user run it or write `knock.json` directly.
+Some commands like `knock init`, `knock login`, and `knock workflow new` are fully interactive and don't support `--force`. Where a command has explicit flags (e.g., `--key`, `--steps` on `knock workflow new`), use them to avoid prompts. For `knock init`, pass `--knock-dir=<dir>`. On CLI v1.8.2 and earlier that flag doesn't exist, so write `knock.json` directly.
 
 See the CLI commands reference (`rules/cli-commands-reference.md`) for a full table of which commands prompt, which support `--force`, and which are safe to run directly.
 
@@ -236,10 +236,10 @@ Branch commands operate in development. Promotion moves committed changes throug
 
 ## Project initialization
 
-After authentication, initialize your project:
+Initialize your project. This doesn't need a login:
 
 ```bash
-knock init
+knock init --knock-dir=./knock
 ```
 
 This creates a `knock.json` configuration file in your project root. See the directory structure documentation for details on this file.

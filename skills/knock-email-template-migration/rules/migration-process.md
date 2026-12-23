@@ -8,7 +8,7 @@ tags:
   - process
   - workflow
 category: knock-email-template-migration
-last_updated: 2026-12-15
+last_updated: 2026-12-23
 ---
 
 # Migration process
@@ -126,7 +126,7 @@ Do not ask about things the files settle outright (format detection, chrome fami
 
 Everything from here runs from the Knock project directory chosen at intake — by default, the directory the agent was launched in.
 
-If that directory already has a `knock.json`, keep it and use its `knockDir`. If not, **do not run `knock init`** — it is interactive-only (no flags to answer its prompt) and defaults to a hidden `.knock` directory. Write the config directly, exactly as init would, and create the directory it names:
+If that directory already has a `knock.json`, keep it and use its `knockDir`. If not, run `knock init --knock-dir=./knock`. Always pass the flag: without it, the command prompts and defaults to a hidden `.knock` directory. On CLI v1.8.2 and earlier the flag doesn't exist, so write the config directly, exactly as init would, and create the directory it names:
 
 ```json
 { "$schema": "https://schemas.knock.app/cli/knock.json", "knockDir": "./knock" }
