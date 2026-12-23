@@ -7,7 +7,7 @@ tags:
   - cli
   - cursor
 category: knock-setup
-last_updated: 2026-07-29
+last_updated: 2026-12-23
 ---
 
 # Connect Knock in Cursor
@@ -29,6 +29,6 @@ Prerequisite: step 1 (Confirm Knock account) must already be asked and answered 
    - If the tool is unavailable or still needs authentication, stop here. Do **not** discover, propose, or build workflows. First check that the `knock` entry still exists in `~/.cursor/mcp.json` before re-adding the server.
 4. Only after step 3 succeeds: say setup is done (one short line) and continue to `discover-workflows`. Do not summarize or list installed tools/skills.
 
-For users without an account, OAuth sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back to the IDE automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then retry the Knock tool call to re-trigger OAuth.
+If the user has no account, stop and follow **Users without an account** in `rules/connect-knock-cli.md`. You can run shell commands here, so create a temporary account instead of starting OAuth. If they ask for their own account instead, OAuth sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back to the IDE automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then retry the Knock tool call to re-trigger OAuth.
 
 **Hard gate:** steps after Connect Knock tooling (discover, build, implement, wrap-up) are blocked until a Knock MCP tool call has succeeded in this conversation.

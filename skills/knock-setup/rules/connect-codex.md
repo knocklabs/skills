@@ -8,7 +8,7 @@ tags:
   - chatgpt
   - codex
 category: knock-setup
-last_updated: 2026-09-03
+last_updated: 2026-12-23
 ---
 
 # Connect Knock in ChatGPT and Codex
@@ -20,7 +20,9 @@ First identify the current surface using only the session's host interface. Do n
 - **Codex IDE extension** — the agent is embedded in an editor such as VS Code. Do not classify this as in-app merely because it has a UI or shell access. Plugins are not currently supported in the IDE extension. → Explain that limitation and stop.
 - **Unclear** — ask one question: **Are you using ChatGPT, the Codex desktop app, the Codex IDE extension, or the terminal interface launched with `codex`?**
 
-Do not ask about a Knock account. Plugin sign-in covers signup. Do not install skills separately on any surface. Plugin packages provide their own bundled skills and tools. Do not use `npx skills add`, a skill installer, or a manually configured Knock MCP server. Do not paste `https://mcp.knock.app/mcp`. Do not run `codex mcp add`. Do not paste an unverified plugin URL. The verified Knock listing URL may be provided only after searches by both provider name and exact plugin ID fail.
+**No Knock account.** If the user says they don't have a Knock account and you can run shell commands, stop here and follow **Users without an account** in `rules/connect-knock-cli.md`. Create a temporary account instead of starting plugin sign-in. Do not ask about an account yourself unless the user's message asks you to check.
+
+Do not install skills separately on any surface. Plugin packages provide their own bundled skills and tools. Do not use `npx skills add`, a skill installer, or a manually configured Knock MCP server. Do not paste `https://mcp.knock.app/mcp`. Do not run `codex mcp add`. Do not paste an unverified plugin URL. The verified Knock listing URL may be provided only after searches by both provider name and exact plugin ID fail.
 
 A plugin connection and successful authentication are separate states:
 
@@ -106,6 +108,6 @@ End with this as the last line, bolded:
 
 Do not use `npx skills add`, a skill installer, or a manually configured Knock MCP server on either path.
 
-For users without an account, the plugin's sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then continue from the authentication checkpoint for this surface.
+If you can't run shell commands, or the user asks for their own account, the plugin's sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then continue from the authentication checkpoint for this surface.
 
 **Hard gate:** do not discover, build, implement, or wrap up until a Knock tool call succeeds in the current conversation.

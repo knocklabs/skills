@@ -11,7 +11,7 @@ tags:
   - temporary-account
   - setup
 category: knock-cli
-last_updated: 2026-12-15
+last_updated: 2026-12-23
 ---
 
 # CLI installation and authentication
@@ -27,7 +27,7 @@ The Knock CLI requires Node.js 18+ or can be installed via Homebrew on macOS.
 **Using npm (recommended):**
 
 ```bash
-npm install -g @knocklabs/cli
+npm install -g @knocklabs/cli@latest
 ```
 
 **Using Homebrew (macOS):**
@@ -46,7 +46,7 @@ knock --version
 
 When working with a project that uses Knock, the CLI should already be installed. If the `knock` command is not available:
 
-1. First attempt to install it using `npm install -g @knocklabs/cli`
+1. First attempt to install it using `npm install -g @knocklabs/cli@latest`
 2. If npm is not available, try Homebrew on macOS
 3. If installation fails, inform the user that the Knock CLI needs to be installed
 
@@ -74,7 +74,7 @@ The Knock CLI supports three authentication methods:
 |--------|-------------|---------------------------------|
 | Service token | CI/CD and automation on an existing account | Yes, once a person provides the token |
 | Dashboard account (`knock login`) | Local development on an existing account | No, it needs a person in a browser |
-| Temporary account (`knock signup`) | The user has no Knock account, or no person is available to sign up | Yes. A person claims the account later |
+| Temporary account (`knock signup`) | The user has no Knock account | Yes. A person claims the account later |
 
 When more than one credential is set, the CLI uses the first of these: the `--service-token` flag, `KNOCK_SERVICE_TOKEN`, the `knock login` session, then the token saved by `knock signup`.
 
@@ -138,7 +138,7 @@ knock logout
 
 With [agent registration](https://docs.knock.app/developer-tools/agent-registration), an agent creates a Knock account from the terminal, works in it right away, and hands it to a person to claim. Knock deletes the account and everything in it 24 hours after it is created, unless a person claims it.
 
-Only create a temporary account when the user has no Knock account and has agreed to it, or has asked you to sign up for them. Do not create one for someone who already has an account: claiming it gives them a second account, and Knock does not merge the two.
+Only create a temporary account when the user has no Knock account, or has asked you to sign up for them. Create it instead of sending them to sign up, and tell them they can claim it later. Do not create one for someone who already has an account: claiming it gives them a second account, and Knock does not merge the two.
 
 **Before you start, fetch and read https://knock.app/auth.md.** It is the source of truth for agent registration: if its limits, deadlines, or claim rules differ from this rule, follow auth.md. It describes the HTTP API. With the CLI, use the commands below for the same steps, because they handle the proof of work and save the token. If you cannot fetch it, continue with the steps below. If it says Knock does not support agent registration, have the user sign up with `knock login` instead.
 
@@ -250,7 +250,7 @@ This creates a `knock.json` configuration file in your project root. See the dir
 
 **"Command not found: knock"**
 - The CLI is not installed or not in PATH
-- Try reinstalling: `npm install -g @knocklabs/cli`
+- Try reinstalling: `npm install -g @knocklabs/cli@latest`
 
 **"Authentication required"**
 - Set the `KNOCK_SERVICE_TOKEN` environment variable
