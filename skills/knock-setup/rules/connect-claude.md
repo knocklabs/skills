@@ -7,7 +7,7 @@ tags:
   - cli
   - claude
 category: knock-setup
-last_updated: 2026-08-20
+last_updated: 2026-12-23
 ---
 
 # Connect Knock in Claude
@@ -36,6 +36,6 @@ Prerequisite: step 1 (Confirm Knock account) must already be asked and answered 
    - If Knock tools are unavailable or the call fails, ask the user (one short line) to open the link again, click Connect, then return here, then retry the same tool call. Do not loop more than twice — stop and report what failed.
 4. Only after step 3 succeeds: say setup is done (one short line) and continue to `discover-workflows`. Do not summarize or list installed tools/skills.
 
-For users without an account, the connector's **Connect** sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then open the link again, click Connect, return here, and retry the Knock tool call.
+If the user has no account and you can run shell commands in this session, stop and follow **Users without an account** in `rules/connect-knock-cli.md` instead. Without shell access, the connector's **Connect** sign-in doubles as signup: they'll create their account, complete onboarding, and be redirected back automatically. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then open the link again, click Connect, return here, and retry the Knock tool call.
 
 **Hard gate:** steps after Connect Knock tooling (discover, build, implement, wrap-up) are blocked until a Knock MCP tool call has succeeded in this conversation.

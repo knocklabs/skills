@@ -7,7 +7,7 @@ tags:
   - agent-registration
   - temporary-account
 category: knock-setup
-last_updated: 2026-12-15
+last_updated: 2026-12-23
 ---
 
 # Connect the Knock CLI
@@ -16,8 +16,8 @@ last_updated: 2026-12-15
 
 Prerequisite: step 1 (Confirm Knock account) must already be asked and answered in this conversation, or skipped for a reason that step allows. If it hasn't been, stop and ask before continuing — do not install the CLI or start auth.
 
-1. Install the Knock CLI ([docs](https://docs.knock.app/cli/overview)): run `npm install -g @knocklabs/cli` (on macOS, `brew install knocklabs/tap/knock` also works). Skip the install if `knock --version` already succeeds.
-2. Run: `npx skills add knocklabs/skills`
+1. Install the Knock CLI ([docs](https://docs.knock.app/cli/overview)): run `npm install -g @knocklabs/cli@latest` (on macOS, `brew install knocklabs/tap/knock` also works). Skip the install if `knock --version` already succeeds. Keep `@latest`: without it, npm can install an older version that has no `knock signup` when the user's Node.js is below the CLI's minimum.
+2. Run: `npx skills add knocklabs/skills`. Skip this in ChatGPT and Codex, where the plugin provides the skills.
 3. **Auth checkpoint (required — do not skip).** Authenticate one of two ways, then run `knock whoami` and wait for a successful response:
    - **The user has a Knock account** → run `knock login`. It opens a browser where the user signs in to their Knock account and authorizes the CLI. `knock whoami` then returns the account name and user id. If it fails, re-run `knock login` once, then stop and report the CLI error — do not continue.
    - **The user has no account** → follow **Users without an account** below. On a temporary account, `knock whoami` returns the account name and a service token name instead of a user id.
@@ -25,9 +25,7 @@ Prerequisite: step 1 (Confirm Knock account) must already be asked and answered 
 
 ## Users without an account
 
-Offer a temporary account, which you create from the terminal without the browser. If the user already asked you to sign up for them, skip the ask and go to **Create a temporary account**. Otherwise say in one line that a temporary account lasts 24 hours unless they claim it, and that they can create their own in the browser instead. End as the last line, bolded:
-
-**Want me to create a temporary Knock account for you now?**
+Create a temporary account now, from the terminal, instead of sending the user to sign up. This applies in every tool where you can run shell commands. Do not ask for permission first: say in one line that you're creating a temporary account, that Knock deletes it after 24 hours, and that they can claim it before then to keep it. If they ask for their own account instead, use **Create an account in the browser**.
 
 Never create a temporary account for someone who already has a Knock account. It would be a separate account, and claiming it does not merge the two.
 
@@ -39,7 +37,7 @@ Never create a temporary account for someone who already has a Knock account. It
 2. Run `knock whoami`. If it succeeds, the CLI is already authenticated: do not sign up. Name the account in one line and ask whether to use it. End as the last line, bolded: **Use this Knock account?**
    - If they say no, have them remove that credential first (`knock logout`, or unset `KNOCK_SERVICE_TOKEN`), because the CLI would keep using it.
    - `No token found` means nothing is set, so continue. Any other auth error can mean an old credential is still set, and then signup does not save the new token. Follow "A temporary account expired or stopped working" in the `knock-cli` skill's `rules/cli-installation-authentication.md` before you sign up.
-3. Run `knock signup --force`. `--force` skips the confirmation prompt, which the user has already answered. Do not add `--json`: it prints the service token. The command waits up to two minutes for the account to be ready. It saves the token to the user's Knock config, so later commands need no extra setup.
+3. Run `knock signup --force`. `--force` skips the confirmation prompt, which you can't answer. Do not add `--json`: it prints the service token. The command waits up to two minutes for the account to be ready. It saves the token to the user's Knock config, so later commands need no extra setup.
    - If the output says the token was **not saved**, a credential is already set. Do not repeat the token in chat or write it to a file in the project. Follow "Your service token was not saved" in the `knock-cli` skill's `rules/cli-installation-authentication.md`.
    - If the status is still `provisioning`, run `knock headless status` every few seconds until it is `unclaimed`.
    - If the `knock signup` command does not exist, update the CLI with `npm install -g @knocklabs/cli@latest` (or `brew upgrade knocklabs/tap/knock`) and try once more.
@@ -55,7 +53,7 @@ While the account is unclaimed:
 
 ### Create an account in the browser
 
-If they prefer their own account, the `knock login` browser flow doubles as signup: they'll create their account, complete onboarding, and return here. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then re-run `knock login`.
+Use this only if they ask for it, or if signup is unavailable. The `knock login` browser flow doubles as signup: they'll create their account, complete onboarding, and return here. If the redirect doesn't complete (e.g. they land on the dashboard instead), have them finish signup there, then re-run `knock login`.
 
 ## Later steps on this path
 
