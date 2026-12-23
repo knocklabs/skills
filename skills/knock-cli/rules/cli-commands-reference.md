@@ -15,6 +15,9 @@ tags:
   - archive
   - tags
   - preference-categories
+  - branches
+  - mapi
+  - agent
 category: knock-cli
 last_updated: 2026-12-23
 ---
@@ -25,7 +28,7 @@ last_updated: 2026-12-23
 
 ### Interactive prompts and the `--force` flag
 
-Many Knock CLI commands display interactive confirmation prompts that require user input. This is critical for AI agents and automated scripts, because commands will hang or default to "no" if input is not provided. The workflow, guide, partial, and reusable-request `archive` and `discard` commands, `knock audience discard`, and `knock commit revert` instead fail in a terminal that is not interactive, with `Could not show the confirmation prompt because this is not an interactive terminal. Pass --force to skip it.`
+Many Knock CLI commands display interactive confirmation prompts that require user input. This is critical for AI agents and automated scripts, because commands will hang or default to "no" if input is not provided. A command that defaults to "no" can still exit 0, so check that it did what you asked. The workflow, guide, partial, and reusable-request `archive` and `discard` commands, `knock audience discard`, `knock broadcast archive` and `cancel`, `knock commit revert`, and `knock mapi` instead fail in a terminal that is not interactive, with `Could not show the confirmation prompt because this is not an interactive terminal. Pass --force to skip it.`
 
 **Commands that prompt for confirmation (and support `--force`):**
 
@@ -50,6 +53,11 @@ Many Knock CLI commands display interactive confirmation prompts that require us
 | `knock variable push` | Confirmation prompt | When pushing variables (unlike other `push` commands) |
 | `knock variable delete <key>` | Confirmation prompt | When deleting a variable or clearing an environment override |
 | `knock asset archive <asset-id>` | Confirmation prompt | When archiving an asset. `--force` is required with `--json` |
+| `knock workflow new`, `knock guide new`, `knock message-type new`, `knock layout new`, `knock partial new`, `knock audience new`, `knock reusable-request new`, `knock broadcast new` | Create or overwrite the directory | Every time. Without `--force` or a terminal, they create nothing and still exit 0. Also pass the flags in the next table |
+| `knock branch switch <slug>`, `knock branch merge <slug>`, `knock branch rebase <slug>`, `knock branch delete <slug>` | Confirmation prompt | When creating `.knockbranch` or updating `.gitignore` (`switch`), or every time (the others) |
+| `knock broadcast send <key>`, `knock broadcast cancel <key>`, `knock broadcast archive <key>` | Confirmation prompt | Every time. `--force` is required with `--json`. Only send after the user approves |
+| `knock broadcast pull`, `knock warehouse-sync pull` | Directory creation prompts | When the local directory doesn't exist yet, or with `--all` |
+| `knock mapi <path>` | Confirmation prompt | For deletes, archives, and one-way actions such as commit, promote, and send |
 | `knock signup` | Confirmation prompt | When creating a temporary account. `--force` is required with `--json`, or without a terminal |
 
 **Handling prompts:** Pass `--force` to skip all confirmation prompts. Always use `--force` when running commands from agents or automated scripts:
@@ -67,17 +75,21 @@ knock commit -m "message" \
 knock commit promote --only=<commit-id> --force
 ```
 
-**Commands that are interactive and cannot use `--force`:**
+**Commands that ask for input, and the flags that answer it:**
+
+`--force` does not answer these questions. Pass the flags listed here, plus `--force` for the `new` commands.
 
 | Command | Behavior |
 |---------|----------|
-| `knock init` | Interactive prompt for the resources directory. Pass `--knock-dir=<dir>` to skip it. On CLI v1.8.2 and earlier the flag doesn't exist, so write `knock.json` directly. If a `knock.json` already exists, there is no need to run `knock init`. |
+| `knock init` | Asks for the resources directory. Pass `--knock-dir=<dir>` to skip it (v1.8.3 or later; on earlier versions, write `knock.json` directly). It has no `--force`. If a `knock.json` already exists, there is no need to run `knock init`. |
 | `knock login` | Opens a browser window for authentication. Must be run manually by the user. |
 | `knock headless claim` | Asks for an email. Pass `--email` to skip the prompt. Without a terminal, `--email` is required. |
-| `knock workflow new` | Interactive step selection. Use `--key` and `--steps` flags to skip prompts. |
-| `knock guide new` | Interactive message type selection. Use `--key` and `--message-type` flags to skip prompts. |
-| `knock message-type new` | Interactive setup. Use `--key` and `--name` flags to skip prompts. |
-| `knock partial new` | Interactive setup. Use `--key` and `--type` flags to skip prompts. |
+| `knock workflow new`, `knock broadcast new` | Name, key, and steps. Pass `--name`, `--key`, and `--steps` (comma-separated, such as `email,in_app_feed`). |
+| `knock guide new` | Name, key, and message type. Pass `--name`, `--key`, and `--message-type`. |
+| `knock message-type new`, `knock layout new` | Name and key. Pass `--name` and `--key`. |
+| `knock partial new`, `knock audience new` | Name, key, and type. Pass `--name`, `--key`, and `--type`. |
+| `knock branch create` | Asks for a slug. Pass it as an argument: `knock branch create <slug>`. |
+| `knock agent` | Starts a chat when run without a prompt. Pass the prompt as an argument. |
 | `knock variable new` | Prompts only when it creates `variables.json`. Pass `--force` to skip the prompt. `--key` and `--type` are required. |
 
 **Commands that never prompt (safe for direct execution):**
@@ -85,11 +97,12 @@ knock commit promote --only=<commit-id> --force
 - All `list` commands (`knock workflow list`, `knock channel list`, etc.)
 - All `push` commands (`knock workflow push <key>`, `knock push`, etc.), except `knock variable push`
 - All `validate` commands (`knock workflow validate <key>`, etc.)
-- All `unarchive` commands (`knock workflow unarchive <key>`, `knock guide unarchive <key>`, `knock partial unarchive <key>`, `knock reusable-request unarchive <key>`)
+- All `unarchive` commands (`knock workflow unarchive <key>`, `knock guide unarchive <key>`, `knock partial unarchive <key>`, `knock reusable-request unarchive <key>`, `knock broadcast unarchive <key>`)
 - `knock whoami`
 - `knock headless status`
 - `knock headless claim` when you pass `--email`
-- `knock workflow run` (trigger)
+- `knock workflow run` (trigger), `knock broadcast run`, and `knock warehouse-sync run`
+- `knock agent` when you pass a prompt, and `knock feedback`
 - Pull commands when the local directory already exists (updates in place without prompting)
 
 ### Push required after changes
@@ -113,6 +126,10 @@ The Knock CLI manages several resource types:
 | `reusable-request` | Reusable HTTP requests that workflows can reference | `knock reusable-request` |
 | `goal` | Goals | `knock goal` |
 | `broadcast` | Broadcasts | `knock broadcast` |
+| `warehouse-sync` | Syncs from a data warehouse into Knock | `knock warehouse-sync` |
+| `warehouse` | Connected data warehouses (read only) | `knock warehouse` |
+| `source` | Data sources (read only) | `knock source` |
+| `branch` | Branches off the development environment | `knock branch` |
 | `schema` | Item schemas for users, tenants, and objects | `knock schema` |
 | `commit` | Version control for changes | `knock commit` |
 | `variable` | Account-wide variables (`vars.<key>`) | `knock variable` |
@@ -127,9 +144,12 @@ These options work with most commands:
 | Option | Description |
 |--------|-------------|
 | `--environment` | Target environment slug. When omitted, uses the account's default environment |
-| `--branch` | Slug of the branch to use |
+| `--branch` | Slug of the branch to use. When omitted, uses the branch in `.knockbranch`, if `knock branch switch` set one |
 | `--service-token` | Service token for authentication |
+| `--region` | Region the account is in: `us` or `eu`. EU accounts need this, or `KNOCK_REGION`, with a service token |
 | `--help` | Show help for the command |
+
+`knock --help` lists every command, and `knock <command> --help` shows its flags.
 
 Flags are matched by full name, so use `--environment=<env-slug>` rather than a short alias.
 
@@ -283,6 +303,14 @@ knock workflow push order-confirmation --commit -m "Updated order confirmation t
 knock workflow list
 ```
 
+### Create a new workflow
+
+```bash
+knock workflow new --key=<workflow-key> --name="Workflow name" --steps=email,in_app_feed --force
+```
+
+Without a login (v1.8.3 or later), channel steps get placeholders such as `<EMAIL CHANNEL KEY>` in `workflow.json`. Replace them with keys from `knock channel list` before you push. Pass `--push` to push right away, which needs a login.
+
 ### Pull workflow
 
 ```bash
@@ -305,7 +333,7 @@ knock workflow push <workflow-key>
 
 ### Validate workflow
 
-Validate workflow structure without pushing:
+Validate workflow structure without pushing. Knock's API does the check, so this needs a login:
 
 ```bash
 knock workflow validate <workflow-key>
@@ -320,6 +348,22 @@ knock workflow run <workflow-key> \
   --recipients='[{"id": "user-123"}]' \
   --data='{"order_id": "12345"}'
 ```
+
+This runs the latest version pushed to Knock, committed or not. It sends real messages unless you pass `--sandbox-mode`.
+
+| Flag | Description |
+|------|-------------|
+| `--recipients` | Required. Comma-separated user ids, or a JSON string of recipient objects |
+| `--actor` | An actor id, or a JSON string of an actor object |
+| `--tenant` | A tenant id |
+| `--data` | A JSON string of the trigger data |
+| `--sandbox-mode` | Generate messages without sending them to the provider |
+| `--skip-delay` | Skip delay steps |
+| `--step-id` | Run only this channel step. Takes the step's UUID, not its `ref` |
+| `--cancellation-key` | A key you can use later to cancel this run |
+| `--json` | Return the result as JSON |
+
+`--step-id`, `--cancellation-key`, and `--json` need v1.6.5 or later.
 
 ### Archive, unarchive, or discard a workflow
 
@@ -370,8 +414,10 @@ knock guide list
 ### Create a new guide
 
 ```bash
-knock guide new -k <guide-key> -n "Guide name" -m <message-type-key>
+knock guide new -k <guide-key> -n "Guide name" -m <message-type-key> --force
 ```
+
+This needs a login, to look up the message type's fields.
 
 ### Pull guide
 
@@ -447,7 +493,7 @@ Lists all message types with their keys. Use these keys when creating guides. Me
 ### Create a new message type
 
 ```bash
-knock message-type new -k <message-type-key> -n "Message type name"
+knock message-type new -k <message-type-key> -n "Message type name" --force
 ```
 
 ### Pull message type
@@ -471,6 +517,14 @@ knock message-type push <message-type-key>
 ```
 
 Message type push and validate accept any available environment. When `--environment` is omitted, they target the account's default environment.
+
+To copy message types to another account without changing their versions, commit them at the semver in the local file (v1.7.1 or later):
+
+```bash
+knock message-type push --all --commit -m "Sync message types" --preserve-semver
+```
+
+`--preserve-semver` requires `--commit`, which publishes the message types, so run it only when the user asks to publish. It fails if a pulled file has no committed semver.
 
 ### Validate message type
 
@@ -533,6 +587,12 @@ knock commit list --no-promoted --environment=staging
 | `--resource-type` | Filter by resource type: `workflow`, `email_layout`, `guide`, `message_type`, `partial`, `translation`, `audience`, `reusable_request` |
 | `--resource-id` | Filter by resource key. Must be used with `--resource-type` |
 | `--[no-]promoted` | Show only promoted or unpromoted changes |
+| `--since`, `--until` | Only commits created at or after, or at or before, an RFC 3339 timestamp such as `2026-01-31T09:00:00Z` |
+| `--promoted-from-environment` | Only commits promoted from this environment or branch |
+| `--promote-group-id` | Only commits created by one promotion. `knock commit promote` prints the id. Pass `--environment` with the environment the commits were promoted to |
+| `--limit`, `--after`, `--before` | Page size and cursors |
+
+The date and promotion filters need v1.5.2 or later. `knock commit get <commit-id>` shows a single commit.
 
 ### Create commit
 
@@ -599,6 +659,24 @@ knock commit revert <commit-id> --environment=<env> --force
 - Most resources can only be reverted in the development environment or a branch.
 - `--json` without `--force` fails with `Pass --force to revert a commit when using --json.`
 
+## Branch commands
+
+Branches come off the development environment, so use them only when environments are enabled.
+
+```bash
+knock branch list
+knock branch create <slug>
+knock branch switch <slug> --create --force      # Create it if needed, and make it the current branch
+knock branch rebase <slug> --force               # Bring in changes from development
+knock branch merge <slug> --no-delete --force    # Merge into development, and keep the branch
+knock branch exit                                # Stop using the current branch
+knock branch delete <slug> --force
+```
+
+- `switch` writes the slug to a `.knockbranch` file and adds that file to `.gitignore`. Later commands that accept `--branch` use it automatically until you run `knock branch exit`, so check for it when changes land somewhere unexpected.
+- `merge` deletes the branch afterwards unless you pass `--no-delete`, and `--force` skips that confirmation too.
+- `exit` changes only the local file. It doesn't need a login (v1.8.3 or later).
+
 ## Translation commands
 
 ### Pull translations
@@ -632,7 +710,7 @@ knock audience list
 ### Create a new audience
 
 ```bash
-knock audience new -k <audience-key> -n "Audience name" -t static
+knock audience new -k <audience-key> -n "Audience name" -t static --force
 ```
 
 | Flag | Description |
@@ -704,7 +782,7 @@ These commands exist for workflows, guides, partials, and reusable requests (`kn
 - For those four, if a local copy exists in the knock directory (or in `--workflows-dir`, `--guides-dir`, `--partials-dir`, or `--reusable-requests-dir`), archive deletes that directory so a later push does not create the resource again. Unpushed changes in it are lost, even with `--force`.
 - `knock audience archive` does neither: it does not delete a local copy, so remove the local directory yourself so a later push does not try to create the audience again.
 - Workflows, guides, partials, and reusable requests can be restored with `unarchive`. Audiences cannot.
-- Goals and broadcasts also have `archive`, but it affects a single environment. See `knock goal archive --help` and `knock broadcast archive --help`.
+- Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. For broadcasts, see `rules/broadcasts-and-warehouse-syncs.md`.
 
 **Unarchive** restores an archived resource by its original key, in every environment. It does not prompt, and it also refuses a branch. When a key was archived more than once, the most recent archive is restored.
 
@@ -918,6 +996,68 @@ knock asset archive <asset-id> --force
 
 > **Warning:** Archiving applies to the whole account. The asset id must be a UUID, which `knock asset upload` prints. `--force` is required with `--json`.
 
+## Management API requests
+
+`knock mapi` (v1.6.5 or later) sends a request to any Knock Management API endpoint, using the CLI's own login, environment, and branch. Use a dedicated command when there is one, and `knock mapi` when there isn't.
+
+```bash
+# Find an endpoint, then read its params and body without calling it
+knock mapi list --search preview
+knock mapi /templates/preview -X POST --describe
+
+# Read
+knock mapi /tags
+knock mapi /sources/<source-key>/events --environment=<env> --paginate
+
+# Write: preview the request, then send it
+knock mapi /templates/preview -X POST --environment=<env> --input body.json --dry-run
+knock mapi /templates/preview -X POST --environment=<env> --input body.json
+```
+
+| Flag | Description |
+|------|-------------|
+| `-X` | HTTP method. Defaults to `GET`, or `POST` when there is a body |
+| `-F key=value` | Typed body field: parses booleans, null, and integers, and reads `@file`. Nest with `name[key]`, and append with `name[]` |
+| `-f key=value` | Body field that is always a string |
+| `--input` | Read the JSON body from a file, or `-` for stdin |
+| `-p key=value` | Query param |
+| `--paginate` | Fetch every page of a list endpoint (`GET` only, 50 pages unless you set `--max-pages`) |
+| `--describe` | Show the endpoint's params, body, and scope. Sends nothing |
+| `--dry-run`, `--curl` | Print the request, or a curl command for it. Sends nothing |
+| `--json` | Print only the response body, as compact JSON |
+| `--force` | Skip the confirmation for deletes, archives, and one-way actions |
+
+- Paths are relative to `/v1`. The command exits 1 for any response that isn't 2xx.
+- Deletes, archives, and one-way actions (commit, promote, revert, send, run, cancel, discard, reset) ask for confirmation, and fail without a terminal unless you pass `--force`. Get the user's approval before you force one that publishes, sends, or deletes. Other writes don't ask, so check them with `--dry-run` first.
+
+## Knock agent
+
+`knock agent` (v1.6.0 or later) runs a prompt with the Knock agent, which can read and change resources in the account:
+
+```bash
+knock agent "Add an email step to the welcome workflow" --environment=<env> --response-only
+knock agent --session <session-id> "Now shorten the subject line"
+cat prompt.txt | knock agent -
+```
+
+- Always pass a prompt. Without one, the command starts an interactive chat, and fails without a terminal.
+- `--session` continues an earlier session in the same environment or branch, unless you pass another.
+- `--response-only` prints only the final response, and `--json` returns the result as JSON.
+- The command waits up to 30 minutes (`--timeout`, in seconds). The agent keeps running after a timeout, so check the session before you send the same prompt again.
+- The agent changes resources in Knock, not local files. Pull afterwards to update your local copy.
+- It does not accept the token of a temporary account. See `rules/cli-installation-authentication.md`.
+
+## Feedback
+
+`knock feedback` (v1.6.4 or later) sends a bug, point of friction, or feature request to the Knock team:
+
+```bash
+knock feedback "The validation error didn't name the missing variable" \
+  --field type=bug --field tool="knock workflow push"
+```
+
+Ask the user before you send feedback for them. Never include secrets, personal information, or customer data.
+
 ## Initialization and configuration
 
 ### Initialize project
@@ -928,7 +1068,7 @@ Create a new knock.json configuration:
 knock init --knock-dir=./knock
 ```
 
-This creates the configuration file and the resources directory. Without `--knock-dir`, the command prompts for the directory. The flag needs a CLI newer than v1.8.2. The command doesn't need a login.
+This creates the configuration file and the resources directory. Without `--knock-dir`, the command prompts for the directory. The flag needs v1.8.3 or later. The command doesn't need a login.
 
 ### Whoami
 
@@ -1000,6 +1140,23 @@ knock init --knock-dir=./knock
 
 # 3. Pull existing resources (--force skips confirmation prompts)
 knock pull --force
+```
+
+### Create a workflow before authenticating
+
+From v1.8.3, you can write local files first and authenticate later:
+
+```bash
+# 1. No login needed
+knock init --knock-dir=./knock
+knock workflow new --key=<workflow-key> --name="Workflow name" --steps=email --force
+
+# 2. Authenticate (see rules/cli-installation-authentication.md), then find the real channel keys
+knock channel list
+
+# 3. Replace each placeholder in workflow.json, such as <EMAIL CHANNEL KEY>, then validate and push
+knock workflow validate <workflow-key>
+knock workflow push <workflow-key>
 ```
 
 ### Discover before creating
@@ -1105,13 +1262,13 @@ knock commit -m "Updated workflow" \
 
 ### Debugging
 
-Validate a resource locally to surface structural errors before pushing:
+Validate a local resource to surface structural errors before pushing. This needs a login:
 
 ```bash
 knock workflow validate <key>
 ```
 
-Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands (including `knock guide list-groups` / `get-group`), `knock whoami`, `knock signup`, `knock headless status` / `claim`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, `knock asset upload` / `archive`, `knock commit revert`, the workflow, guide, partial, and reusable-request `archive` / `unarchive` / `discard` commands, and `knock audience discard`. Commands not documented in this skill, such as `knock broadcast`, may also accept it; check `--help`. This makes error details easier to inspect:
+Pass `--json` for machine-readable output on the commands that support it — all `get` and `list` commands (including `knock guide list-groups` / `get-group`), `knock whoami`, `knock signup`, `knock headless status` / `claim`, `knock branch list` / `create` / `rebase`, `knock variable set` / `delete`, `knock asset upload` / `archive`, `knock commit revert`, `knock workflow run`, `knock agent`, `knock feedback`, `knock mapi`, `knock broadcast run` / `send` / `cancel`, `knock warehouse-sync run` / `runs`, the workflow, guide, partial, reusable-request, and broadcast `archive` / `unarchive` / `discard` commands, and `knock audience discard`. For other commands, check `--help`. This makes error details easier to inspect:
 
 ```bash
 knock workflow get <key> --json

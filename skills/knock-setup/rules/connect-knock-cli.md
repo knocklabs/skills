@@ -36,7 +36,7 @@ Never create a temporary account for someone who already has a Knock account. It
    - If it says Knock does not support agent registration, do not sign up. Use the browser flow below.
 2. Run `knock whoami`. If it succeeds, the CLI is already authenticated: do not sign up. Name the account in one line and ask whether to use it. End as the last line, bolded: **Use this Knock account?**
    - If they say no, have them remove that credential first (`knock logout`, or unset `KNOCK_SERVICE_TOKEN`), because the CLI would keep using it.
-   - `No token found` means nothing is set, so continue. Any other auth error can mean an old credential is still set, and then signup does not save the new token. Follow "A temporary account expired or stopped working" in the `knock-cli` skill's `rules/cli-installation-authentication.md` before you sign up.
+   - `Authentication required` (`No token found` before CLI v1.8.2) means nothing is set, so continue. Any other auth error can mean an old credential is still set, and then signup does not save the new token. Follow "A temporary account expired or stopped working" in the `knock-cli` skill's `rules/cli-installation-authentication.md` before you sign up.
 3. Run `knock signup --force`. `--force` skips the confirmation prompt, which you can't answer. Do not add `--json`: it prints the service token. The command waits up to two minutes for the account to be ready. It saves the token to the user's Knock config, so later commands need no extra setup.
    - If the output says the token was **not saved**, a credential is already set. Do not repeat the token in chat or write it to a file in the project. Follow "Your service token was not saved" in the `knock-cli` skill's `rules/cli-installation-authentication.md`.
    - If the status is still `provisioning`, run `knock headless status` every few seconds until it is `unclaimed`.
@@ -57,6 +57,6 @@ Use this only if they ask for it, or if signup is unavailable. The `knock login`
 
 ## Later steps on this path
 
-On this path, use Knock CLI commands wherever later rules reference Knock MCP tools — follow the `knock-cli` skill for pull, push, workflow, and template commands (e.g. `knock workflow run` for test sends). If a later step names an MCP-only tool with no CLI equivalent, say so in one line and use the closest CLI command instead.
+On this path, use Knock CLI commands wherever later rules reference Knock MCP tools — follow the `knock-cli` skill for pull, push, workflow, and template commands (e.g. `knock workflow run` for test sends). If a later step names an MCP tool with no matching CLI command, call the same Management API endpoint with `knock mapi` (CLI v1.6.5 or later): `execute_mapi_read` with `GET /v1/whoami` becomes `knock mapi /whoami`. Run `knock mapi list --search <text>` to find an endpoint. If there is no endpoint for it either, say so in one line and use the closest CLI command instead.
 
 **Hard gate:** steps after Connect Knock tooling (discover, build, implement, wrap-up) are blocked until `knock whoami` has succeeded in this conversation.

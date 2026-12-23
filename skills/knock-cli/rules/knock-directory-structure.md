@@ -19,7 +19,7 @@ last_updated: 2026-12-23
 
 ### The knock.json file
 
-Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. Pass `--knock-dir=<dir>` to set the resources directory without a prompt (needs a CLI newer than v1.8.2). Otherwise the command prompts for it and suggests `.knock`, so accepting the default produces:
+Running `knock init` creates a `knock.json` file in the current directory. This file configures where Knock resources are stored. Pass `--knock-dir=<dir>` to set the resources directory without a prompt (v1.8.3 or later). Otherwise the command prompts for it and suggests `.knock`, so accepting the default produces:
 
 ```json
 {
@@ -76,11 +76,13 @@ When `knock.json` is absent, there is no configured root. Resource subcommands f
 | `knock audience pull/push/validate` | `--audiences-dir` |
 | `knock reusable-request pull/push/validate` | `--reusable-requests-dir` |
 | `knock goal pull/push/validate` | `--goals-dir` |
+| `knock broadcast pull/push/validate` | `--broadcasts-dir` |
+| `knock warehouse-sync pull/push/validate` | `--warehouse-syncs-dir` |
 | `knock schema pull/push` | `--schemas-dir` |
 | `knock tag pull/push`, `knock preference-category pull/push` | `--config-dir` |
-| `knock workflow archive`, `knock guide archive`, `knock partial archive`, `knock reusable-request archive` | `--workflows-dir`, `--guides-dir`, `--partials-dir`, `--reusable-requests-dir` (where to find the local copy to delete) |
+| `knock workflow archive`, `knock guide archive`, `knock partial archive`, `knock reusable-request archive`, `knock broadcast archive` | `--workflows-dir`, `--guides-dir`, `--partials-dir`, `--reusable-requests-dir`, `--broadcasts-dir` (where to find the local copy to delete) |
 
-These directory flags exist only on the `pull`, `push`, and `validate` subcommands, plus the workflow, guide, partial, and reusable-request `archive` commands; `get`, `list`, `open`, `new`, `unarchive`, and `discard` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
+These directory flags exist only on the `pull`, `push`, and `validate` subcommands, plus the workflow, guide, partial, reusable-request, and broadcast `archive` commands; `get`, `list`, `open`, `new`, `unarchive`, and `discard` do not accept them. `knock schema` has only `pull` and `push`, so `--schemas-dir` is limited to those.
 
 On `pull`, `push`, and `validate`, each per-resource flag also depends on `--all`, so pass it as `knock workflow pull --all --workflows-dir=<path>`. `--schemas-dir` and `--config-dir` are exceptions and work with or without `--all`.
 
@@ -129,6 +131,15 @@ The knock directory contains subdirectories for each resource type. These names 
 │   └── {guide-key}/
 │       └── guide.json            # Guide definition and content
 │
+├── broadcasts/                   # Broadcasts; not in knock pull/push
+│   └── {broadcast-key}/
+│       ├── broadcast.json        # Broadcast definition
+│       └── {step-ref}/           # Channel step content
+│
+├── warehouse-syncs/              # Warehouse syncs; not in knock pull/push
+│   └── {warehouse-sync-key}/
+│       └── warehouse_sync.json   # Warehouse sync definition
+│
 ├── config/                       # Tags and preference categories
 │   ├── tags.json                 # Tags
 │   └── preference_categories.json  # Preference categories
@@ -147,7 +158,7 @@ The knock directory contains subdirectories for each resource type. These names 
 └── variables.json                # Account-wide variables, keyed by variable key
 ```
 
-`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, and broadcasts with `knock broadcast` commands.
+`knock pull` and `knock push` operate on tags, preference categories, audiences, partials, layouts, reusable requests, goals, workflows, message types, guides, and translations. Schemas are managed separately with `knock schema pull` and `knock schema push`, variables with `knock variable pull` and `knock variable push`, and broadcasts and warehouse syncs with `knock broadcast` and `knock warehouse-sync` commands (see `rules/broadcasts-and-warehouse-syncs.md`).
 
 Tags and preference categories in `config/` are account-wide: pushing them changes every environment right away, with no commit. `knock push --branch` skips `config/` unless you pass `--include-config`.
 

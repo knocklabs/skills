@@ -11,7 +11,7 @@ tags:
   - gotchas
   - best-practices
 category: knock-cli
-last_updated: 2026-12-16
+last_updated: 2026-12-23
 ---
 
 # Workflow templates
@@ -993,6 +993,8 @@ knock workflow run <workflow-key> \
   --recipients='[{"id": "user-123", "email": "test@example.com", "name": "Test User"}]' \
   --data='{"order_id": "12345", "amount": 99.99}'
 ```
+
+Add `--sandbox-mode` to generate messages without sending them, `--skip-delay` to skip delay steps, or `--step-id` to run a single channel step. See "Run workflow (trigger)" in `rules/cli-commands-reference.md`.
 
 ### Test checklist
 

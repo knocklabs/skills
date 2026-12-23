@@ -17,6 +17,7 @@ The Knock CLI skill includes detailed rule sets covering:
 4. **Workflow templates** - Structures, patterns, and best practices for workflows and templates
 5. **Guides and message types** - Working with in-app guides for lifecycle messaging and message types as their schema
 6. **Partials** - Reusable template building blocks for email design systems
+7. **Broadcasts and warehouse syncs** - One-time sends to an audience, and syncs from a data warehouse
 
 ## How to use this skill
 
@@ -36,6 +37,7 @@ When setting up a new project with Knock:
    - Verify the CLI is installed
    - Authenticate with a service token, a dashboard account, or a temporary account you create with `knock signup` when the user has no Knock account. Read https://knock.app/auth.md before you create one
    - Initialize the project with `knock init`
+   - `knock init` and the `new` commands work without a login, so you can write local files before you authenticate
 
 2. **Understand the directory structure** (`rules/knock-directory-structure.md`)
    - Learn the knock.json configuration
@@ -83,6 +85,17 @@ When building reusable email components (callouts, quote blocks, comment cards):
    - Run `knock partial new -k <key> -n "Name" -t html --force` to scaffold
    - Add `input_schema` and edit content; validate and push with `knock partial push <key>`
 
+### For broadcasts and warehouse syncs
+
+1. **Use the broadcasts and warehouse syncs rule** (`rules/broadcasts-and-warehouse-syncs.md`)
+   - Test a broadcast with `knock broadcast run --sandbox-mode`
+   - Never run `knock broadcast send` until the user approves it. It messages the whole audience, and a sent broadcast can't be cancelled
+
+### When there is no command for a task
+
+1. **Call the Management API with `knock mapi`** (`rules/cli-commands-reference.md` → "Management API requests")
+   - Run `knock mapi list --search <text>` to find an endpoint, and add `--describe` to a request to see its params without sending it
+
 ### For managing variables and assets
 
 When working with `vars.<key>` values or hosted images:
@@ -110,6 +123,7 @@ When making changes to workflows or templates:
 - `rules/workflow-templates.md` - Workflow and template structures and best practices
 - `rules/guides-and-message-types.md` - Guides and message types for lifecycle messaging
 - `rules/partials.md` - Partials and reusable template building blocks
+- `rules/broadcasts-and-warehouse-syncs.md` - Broadcasts and warehouse syncs
 
 ## Quick reference
 
@@ -121,7 +135,7 @@ knock signup --force                     # Create the account and save its servi
 knock headless status                    # Check its status and when it expires
 knock headless claim --email <email>     # Get a link and code for a person to claim it
 
-# Initialize a new project (--knock-dir skips the prompt; needs a CLI newer than v1.8.2)
+# Initialize a new project (--knock-dir skips the prompt; v1.8.3 or later)
 knock init --knock-dir=./knock
 
 # Pull all resources from Knock (--force skips confirmation prompts)
@@ -138,6 +152,12 @@ knock workflow push <workflow-key>
 
 # Push a specific email layout
 knock layout push <layout-key>
+
+# Create a workflow locally (no login needed; replace placeholder channel keys before pushing)
+knock workflow new --key=<key> --name="Name" --steps=email,in_app_feed --force
+
+# Test a workflow without sending real messages
+knock workflow run <workflow-key> --recipients=<user-id> --data='{}' --sandbox-mode
 
 # List channels (discover valid channel_key values before creating workflows)
 knock channel list
@@ -184,6 +204,18 @@ knock commit -m "message" --resource-type=workflow --resource-id=<key> --force
 knock commit list --resource-type=workflow --resource-id=<key>
 knock commit promote --only=<commit-id> --force
 
+# Broadcasts (not included in knock pull/push)
+knock broadcast push <key> --environment=<env>
+knock broadcast run <key> --recipient=<user-id> --environment=<env> --sandbox-mode   # Test with one user
+
+# Call any Management API endpoint
+knock mapi list --search <text>
+knock mapi <path> --describe     # Show params without sending
+knock mapi <path>
+
+# Run a prompt with the Knock agent (not available on temporary accounts)
+knock agent "<prompt>" --response-only
+
 # Undo a commit with a new commit (discards uncommitted changes to that resource)
 knock commit revert <commit-id> --environment=<env> --force
 ```
@@ -191,7 +223,7 @@ knock commit revert <commit-id> --environment=<env> --force
 ### Key concepts
 
 - **knockDir**: The directory where Knock resources are stored (configured in knock.json). `knock.json` can also set `include` and `exclude` key lists per resource directory to limit bulk pulls and pushes
-- **Resource types**: workflows, layouts, guides, message-types, translations, partials, audiences, reusable-requests, goals, schemas, tags, preference categories, broadcasts
+- **Resource types**: workflows, layouts, guides, message-types, translations, partials, audiences, reusable-requests, goals, schemas, tags, preference categories, broadcasts, warehouse syncs
 - **Variables and assets**: Account-wide, with no branch or commit. `knock variable` commands use a single `variables.json` file, and `knock pull`/`knock push` skip both. Secret variable values are never returned or written locally
 - **Tags and preference categories**: Account-wide, with no environment, branch, or commit. `knock pull`/`knock push` include them in `config/`, except that `knock push --branch` skips them unless `--include-config` is passed
 - **Guides vs workflows**: Guides are for lifecycle messaging (banners, modals); workflows are for notifications. A workflow's `in_app_guide` step makes a recipient eligible for a guide
@@ -200,7 +232,7 @@ knock commit revert <commit-id> --environment=<env> --force
 
 ### Important patterns
 
-1. **Use `--force` on commands with prompts** - Many CLI commands (pull, commit, promote, revert, activate, archive, discard) display interactive confirmation prompts. Always pass `--force` to skip them in automated/agent contexts.
+1. **Use `--force` on commands with prompts** - Many CLI commands (`new`, pull, commit, promote, revert, activate, archive, discard) display interactive confirmation prompts. Always pass `--force` to skip them in automated/agent contexts. Without it, a `new` command can create nothing and still exit 0. `--force` skips the CLI's prompt, not the user's approval: get that first for anything that publishes, sends, or deletes.
 2. **Push after every change** - Local edits stay local until pushed. No push = no update in Knock.
 3. **File path references use `@` suffix**: `"content@": "visual_blocks/1.content.md"`
 4. **Paths are relative to containing file**: Don't double the step directory
