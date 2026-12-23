@@ -39,13 +39,14 @@ Many Knock CLI commands display interactive confirmation prompts that require us
 | `knock guide pull <key>` | `Create a new guide directory? (y/N)` | When the local directory doesn't exist yet |
 | `knock message-type pull <key>` | `Create a new message type directory? (y/N)` | When the local directory doesn't exist yet |
 | `knock partial pull <key>` | `Create a new partial directory? (y/N)` | When the local directory doesn't exist yet |
-| `knock pull` | Multiple directory creation prompts | When pulling resources that don't exist locally yet |
+| `knock pull`, and `knock <resource> pull --all` | `Pull latest … into <directory>?` | Every time. It overwrites the contents of the directory, so check for local edits you haven't pushed |
 | `knock commit promote` | Confirmation prompt | When promoting changes between environments |
 | `knock commit` | Confirmation prompt | When committing changes |
 | `knock commit revert <commit-id>` | Confirmation prompt | When reverting a commit. `--force` is required with `--json` |
 | `knock workflow activate` | Confirmation prompt | When activating/deactivating a workflow |
 | `knock guide activate` | Confirmation prompt | When activating/deactivating a guide |
 | `knock workflow archive <key>`, `knock guide archive <key>`, `knock partial archive <key>`, `knock reusable-request archive <key>` | Confirmation prompt | When archiving. `--force` is required with `--json` |
+| `knock goal archive <key>`, `knock goal clone <key> <new-key>` | Confirmation prompt | Every time. Without a terminal, they do nothing and still exit 0 |
 | `knock audience archive <key>` | Confirmation prompt | When archiving an audience. Without a terminal, it cancels instead of failing, so always pass `--force` |
 | `knock workflow discard <key>`, `knock guide discard <key>`, `knock partial discard <key>`, `knock reusable-request discard <key>`, `knock audience discard <key>` | Confirmation prompt | When discarding uncommitted changes. `--force` is required with `--json` |
 | `knock tag pull`, `knock preference-category pull` | Confirmation prompt | Every time. With `--all`, the file is overwritten |
@@ -94,7 +95,9 @@ knock commit promote --only=<commit-id> --force
 
 **Commands that never prompt (safe for direct execution):**
 
-- All `list` commands (`knock workflow list`, `knock channel list`, etc.)
+- All `list` commands with `--json`. Without it, they ask about paging when there is more than one page (see "List every page")
+- All `get` commands
+- `knock goal new`
 - All `push` commands (`knock workflow push <key>`, `knock push`, etc.), except `knock variable push`
 - All `validate` commands (`knock workflow validate <key>`, etc.)
 - All `unarchive` commands (`knock workflow unarchive <key>`, `knock guide unarchive <key>`, `knock partial unarchive <key>`, `knock reusable-request unarchive <key>`, `knock broadcast unarchive <key>`)
@@ -103,7 +106,16 @@ knock commit promote --only=<commit-id> --force
 - `knock headless claim` when you pass `--email`
 - `knock workflow run` (trigger), `knock broadcast run`, and `knock warehouse-sync run`
 - `knock agent` when you pass a prompt, and `knock feedback`
-- Pull commands when the local directory already exists (updates in place without prompting)
+- Pull commands for a single key when its local directory already exists (updates in place without prompting)
+
+### List every page
+
+`list` commands for resources return one page at a time, up to 100 entries. Without a terminal, only the first page is printed, so a key that is missing from the output may be on a later page. Use `--json` and follow the cursor before you decide that a resource doesn't exist:
+
+```bash
+knock workflow list --json --limit=100
+knock workflow list --json --limit=100 --after=<page_info.after from the previous page>
+```
 
 ### Push required after changes
 
@@ -157,7 +169,7 @@ To override the resources directory, use `--knock-dir` on `knock pull` and `knoc
 
 ## Pulling resources
 
-**Note:** Pull commands prompt for confirmation when creating new local directories. Use `--force` to skip these prompts (see [Interactive prompts and the `--force` flag](#interactive-prompts-and-the---force-flag)).
+**Note:** Pull commands prompt for confirmation when creating new local directories, and whenever you pull everything. Use `--force` to skip these prompts (see [Interactive prompts and the `--force` flag](#interactive-prompts-and-the---force-flag)).
 
 ### Pull all resources
 
@@ -211,7 +223,7 @@ knock workflow pull order-confirmation --force
 knock layout pull default --force
 ```
 
-**Note:** If the local directory already exists, pull commands update in place without prompting. The `--force` flag is only needed for the first pull of a given resource, but is safe to always include.
+**Note:** If the local directory already exists, pulling a single key updates it in place without prompting, so `--force` is only needed the first time. Either way, a pull overwrites local edits you haven't pushed.
 
 ### Pull options
 
@@ -234,7 +246,7 @@ knock push
 
 This pushes all resources from the configured `knockDir` to Knock, starting with tags and preference categories (see "Tag and preference category commands").
 
-On a branch, `knock push --branch=<branch-slug>` skips the `config/` directory and prints `Skipping the config directory on a branch. Pass --include-config to push it.` Pass `--include-config` only when you mean to change tags and preference categories in every environment. Goals are not branched or committed, so `knock push --branch` still pushes goals straight to the environment.
+On a branch, `knock push --branch=<branch-slug>` skips the `config/` directory and prints `Skipping the config directory on a branch. Pass --include-config to push it.` Pass `--include-config` only when you mean to change tags and preference categories in every environment. Goals are not branched or committed, so every `knock push`, with or without `--branch`, publishes local goals in the environment right away (see `rules/goals.md`).
 
 `include` and `exclude` key lists in `knock.json` limit which resources are pushed (see `rules/knock-directory-structure.md`).
 
@@ -285,6 +297,7 @@ knock layout push default
 | `--all` | Push all resources of this type |
 | `--environment` | Target environment |
 | `--commit`, `-m` | Commit changes with a message after pushing |
+| `--force` | Overwrite whatever is stored in Knock. This is not about prompts, since push has none, so leave it out unless the user wants to replace what is in Knock |
 | `--include-config` | `knock push` only, with `--branch`: also push tags and preference categories, which changes them in every environment |
 
 ### Push and commit
@@ -365,6 +378,23 @@ This runs the latest version pushed to Knock, committed or not. It sends real me
 
 `--step-id`, `--cancellation-key`, and `--json` need v1.6.5 or later.
 
+### Activate or deactivate a workflow
+
+```bash
+knock workflow activate <workflow-key> --environment=<env> --force
+knock workflow activate <workflow-key> --environment=<env> --status=false --force
+```
+
+This takes effect right away in that environment, without a commit or promotion.
+
+### Other workflow commands
+
+```bash
+knock workflow get <workflow-key>       # Display a single workflow
+knock workflow open <workflow-key>      # Open in dashboard
+knock workflow generate-types --output-file=types.ts   # Types for trigger data: .ts, .py, .go, or .rb
+```
+
 ### Archive, unarchive, or discard a workflow
 
 ```bash
@@ -401,6 +431,15 @@ knock layout push --all
 
 # Push specific layout
 knock layout push <layout-key>
+```
+
+### Create, validate, and view email layouts
+
+```bash
+knock layout new --key=<layout-key> --name="Layout name" --force
+knock layout validate <layout-key>
+knock layout get <layout-key>
+knock layout open <layout-key>       # Open in dashboard
 ```
 
 ## Guide commands
@@ -448,8 +487,12 @@ knock guide validate <guide-key>
 ### Activate or deactivate guide
 
 ```bash
-knock guide activate <guide-key> --environment <env> --status true
-knock guide activate <guide-key> --environment <env> --status false
+knock guide activate <guide-key> --environment <env> --status true --force
+knock guide activate <guide-key> --environment <env> --status false --force
+
+# Schedule it instead (UTC). --from and --until can't be combined with --status
+knock guide activate <guide-key> --environment <env> \
+  --from=2027-01-15T10:00:00Z --until=2027-01-31T18:00:00Z --force
 ```
 
 ### Guide groups (order and throttling)
@@ -477,7 +520,7 @@ An unarchived guide comes back inactive in every environment. Run `knock guide a
 ```bash
 knock guide get <guide-key>      # Display a single guide
 knock guide open <guide-key>     # Open in dashboard
-knock guide generate-types --output-file types.ts  # Generate TypeScript types
+knock guide generate-types --output-file types.ts  # Generate types: .ts, .py, .go, or .rb
 ```
 
 ## Message type commands
@@ -673,7 +716,7 @@ knock branch exit                                # Stop using the current branch
 knock branch delete <slug> --force
 ```
 
-- `switch` writes the slug to a `.knockbranch` file and adds that file to `.gitignore`. Later commands that accept `--branch` use it automatically until you run `knock branch exit`, so check for it when changes land somewhere unexpected.
+- `switch` writes the slug to a `.knockbranch` file and adds that file to `.gitignore`. Later commands that accept `--branch` use it automatically until you run `knock branch exit`, so check for it when changes land somewhere unexpected. Branches belong to development, so run `knock branch exit` before you work in another environment. Goals, sources, and warehouse syncs ignore the current branch.
 - `merge` deletes the branch afterwards unless you pass `--no-delete`, and `--force` skips that confirmation too.
 - `exit` changes only the local file. It doesn't need a login (v1.8.3 or later).
 
@@ -683,10 +726,10 @@ knock branch delete <slug> --force
 
 ```bash
 # Pull all translations
-knock translation pull --all
+knock translation pull --all --force
 
 # Pull specific locale
-knock translation pull <locale>
+knock translation pull <locale> --force
 ```
 
 ### Push translations
@@ -698,6 +741,16 @@ knock translation push --all
 # Push specific locale
 knock translation push <locale>
 ```
+
+### List, view, and validate translations
+
+```bash
+knock translation list
+knock translation get <locale>
+knock translation validate <locale>
+```
+
+Namespaced translations are addressed as `<namespace>.<locale>`, such as `admin.en`. `pull` and `get` return JSON unless you pass `--format=po`.
 
 ## Audience commands
 
@@ -782,7 +835,7 @@ These commands exist for workflows, guides, partials, and reusable requests (`kn
 - For those four, if a local copy exists in the knock directory (or in `--workflows-dir`, `--guides-dir`, `--partials-dir`, or `--reusable-requests-dir`), archive deletes that directory so a later push does not create the resource again. Unpushed changes in it are lost, even with `--force`.
 - `knock audience archive` does neither: it does not delete a local copy, so remove the local directory yourself so a later push does not try to create the audience again.
 - Workflows, guides, partials, and reusable requests can be restored with `unarchive`. Audiences cannot.
-- Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. For broadcasts, see `rules/broadcasts.md`.
+- Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. See `rules/goals.md` and `rules/broadcasts.md`.
 
 **Unarchive** restores an archived resource by its original key, in every environment. It does not prompt, and it also refuses a branch. When a key was archived more than once, the most recent archive is restored.
 
@@ -823,6 +876,17 @@ knock preference-category push <category-name>
 - `push` creates entries that don't exist yet and leaves entries that are missing from the file as they are. It does not delete anything.
 - `knock tag push` sends both `description` and `color`. A field left out of `tags.json` is set to null, so keep both fields when editing.
 - Use `--config-dir` to read or write a different directory.
+
+## Source commands
+
+Sources send events into Knock from tools such as Segment, Stripe, or your own app. The CLI can only read them:
+
+```bash
+knock source list --environment=<env>
+knock source get <source-key> --environment=<env>
+```
+
+For a source's recent events and logs, use `knock mapi /sources/<source-key>/events` and `knock mapi /sources/<source-key>/logs`.
 
 ## Schema commands
 
@@ -1028,7 +1092,7 @@ knock mapi /templates/preview -X POST --environment=<env> --input body.json
 | `--force` | Skip the confirmation for deletes, archives, and one-way actions |
 
 - Paths are relative to `/v1`. The command exits 1 for any response that isn't 2xx.
-- Deletes, archives, and one-way actions (commit, promote, revert, send, run, cancel, discard, reset) ask for confirmation, and fail without a terminal unless you pass `--force`. Get the user's approval before you force one that publishes, sends, or deletes. Other writes don't ask, so check them with `--dry-run` first.
+- Deletes, archives, and one-way actions (commit, promote, revert, send, run, cancel, discard, reset), and writes with `commit=true`, ask for confirmation, and fail without a terminal unless you pass `--force`. Get the user's approval before you force one that publishes, sends, or deletes. Other writes don't ask, so check them with `--dry-run` first.
 
 ## Knock agent
 

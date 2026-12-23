@@ -55,7 +55,7 @@ Each resource directory name can take `include` and `exclude` lists of keys, to 
 - `*` matches any run of characters, and matching ignores case.
 - The filter applies to `knock pull`, `knock push`, and each resource's `pull`, `push`, and `validate` with `--all`. A command that names a key, such as `knock workflow push <key>`, is not filtered.
 - An `--all` pull does not write or prune filtered keys, so a local copy of an excluded resource stays on disk. `knock push` skips a resource type when every directory in it is filtered out.
-- Translations, tags, and preference categories cannot be filtered.
+- Translations, tags, preference categories, broadcasts, and warehouse syncs cannot be filtered. The CLI ignores a filter for them without an error.
 - A resource's filter object accepts only `include` and `exclude`. Any other key is an error that names the file and the bad property, such as `Unrecognized key: "exlude"` at `workflows`. The CLI reads `knock.json` before every command, so an invalid file breaks every command until it is fixed.
 
 When `knock.json` is present, all CLI operations use `knockDir` as the root for reading and writing resources. The CLI locates `knock.json` by walking up from the current directory, but a relative `knockDir` resolves against the **current working directory**, not against the location of `knock.json`. Running a command from a subdirectory will therefore look for the resources directory in the wrong place — run CLI commands from the directory that contains `knock.json`.

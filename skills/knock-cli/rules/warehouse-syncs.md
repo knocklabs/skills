@@ -24,6 +24,7 @@ The CLI can't connect a warehouse. `knock warehouse` has only `list` and `get`, 
 
 ```bash
 knock warehouse list                                              # Connected warehouses and their status
+knock warehouse get <warehouse-key>                               # Includes any connection error
 knock warehouse-sync list --environment=<env>
 knock warehouse-sync get <sync-key> --environment=<env>
 knock warehouse-sync pull <sync-key> --environment=<env> --force

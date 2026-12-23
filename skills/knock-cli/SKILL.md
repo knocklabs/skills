@@ -19,6 +19,8 @@ The Knock CLI skill includes detailed rule sets covering:
 6. **Partials** - Reusable template building blocks for email design systems
 7. **Broadcasts** - One-time sends to an audience
 8. **Warehouse syncs** - Syncs from a data warehouse into Knock
+9. **Goals** - Outcomes to measure, such as conversions
+10. **Reusable requests** - HTTP requests that workflows share
 
 ## How to use this skill
 
@@ -28,6 +30,7 @@ Run `knock environment list` before choosing an environment:
 
 - If the account has one environment, environments are not enabled. Commands without `--environment` target the account's default environment (production on new accounts), `knock push` creates drafts there, and `knock commit` publishes those drafts live. Do not use promotion or branch commands.
 - If the account has multiple environments, environments are enabled. Commands without `--environment` still target the account's default environment (development when environments are enabled); pass an explicit environment when needed. Branch commands apply to development, and commits can be promoted through the environment sequence.
+- Goals are the exception in both models: `knock push` and `knock goal push` publish them right away, with no draft. Tags and preference categories also change right away.
 - In either model, scope commits to the resource being changed with `--resource-type` and `--resource-id`. Leave drafts uncommitted unless the user asked to publish them.
 
 ### For initial setup
@@ -92,6 +95,12 @@ When building reusable email components (callouts, quote blocks, comment cards):
    - Test a broadcast with `knock broadcast run --sandbox-mode`
    - Never run `knock broadcast send` until the user approves it. It messages the whole audience, and a sent broadcast can't be cancelled
 
+### For goals and reusable requests
+
+1. **Use the goals rule** (`rules/goals.md`) to measure an outcome
+   - A pushed goal is live right away, so get approval before you push one to production
+2. **Use the reusable requests rule** (`rules/reusable-requests.md`) for an HTTP request that several workflows share
+
 ### For warehouse syncs
 
 1. **Use the warehouse syncs rule** (`rules/warehouse-syncs.md`)
@@ -132,6 +141,8 @@ When making changes to workflows or templates:
 - `rules/partials.md` - Partials and reusable template building blocks
 - `rules/broadcasts.md` - Creating, testing, and sending broadcasts
 - `rules/warehouse-syncs.md` - Managing and running warehouse syncs
+- `rules/goals.md` - Creating, pushing, attaching, and cloning goals
+- `rules/reusable-requests.md` - Creating and publishing reusable requests
 
 ## Quick reference
 
