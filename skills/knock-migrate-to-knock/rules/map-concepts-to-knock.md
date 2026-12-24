@@ -6,7 +6,7 @@ tags:
   - mapping
   - concepts
 category: knock-migrate-to-knock
-last_updated: 2026-07-23
+last_updated: 2026-12-24
 ---
 
 # Map concepts to Knock
@@ -24,6 +24,10 @@ For everything else, use this generic map and link Knock concept docs in the pla
 | --- | --- | --- |
 | ESP / SMS / push provider config | [Channels](https://docs.knock.app/concepts/channels) | https://docs.knock.app/integrations/overview |
 | Campaign, Canvas, Automation, notification definition | [Workflow](https://docs.knock.app/concepts/workflows) | https://docs.knock.app/concepts/workflows |
+| One-time campaign, newsletter, blast | [Broadcast](https://docs.knock.app/concepts/broadcasts) | https://docs.knock.app/concepts/broadcasts |
+| Exit conditions, exit rules, conversion exits | [Exit criteria](https://docs.knock.app/designing-workflows/exit-criteria) | https://docs.knock.app/designing-workflows/exit-criteria |
+| Conversion goals | [Goals](https://docs.knock.app/concepts/goals) | https://docs.knock.app/concepts/goals |
+| A/B tests, holdouts | [Experiment step](https://docs.knock.app/designing-workflows/experiment-function) | https://docs.knock.app/designing-workflows/experiment-function |
 | API trigger / send call | [Trigger workflow](https://docs.knock.app/send-notifications/triggering-workflows) | https://docs.knock.app/send-notifications/triggering-workflows |
 | Recipient profile | [User](https://docs.knock.app/concepts/users) | https://docs.knock.app/concepts/users |
 | Content blocks / layouts | [Partials](https://docs.knock.app/template-editor/partials), email layouts | https://docs.knock.app/template-editor/overview |
@@ -49,7 +53,17 @@ Follow the Courier tutorial: Automations + templates → workflows, Lists → su
 
 ### Customer.io / Iterable / similar
 
-Treat campaigns/journeys as workflows, people as users, attributes as user properties, subscription topics as workflow categories for preferences. Prefer API-triggered transactional flows first.
+Knock runs the lifecycle automations as well as the transactional messages, so map both:
+
+- Automated campaigns and journeys → workflows, usually triggered by [audience entry](https://docs.knock.app/send-notifications/triggering-workflows/audiences) or a source event
+- One-time sends and newsletters → broadcasts
+- Segments → dynamic audiences. These filter on user properties, so a segment built on event history needs a synced user property or a static audience
+- Exit conditions and conversion exits → exit criteria
+- Conversion goals → goals attached to the workflow
+- People and attributes → users and user properties
+- Subscription topics → workflow categories for preferences
+
+Migrate API-triggered transactional messages first when they exist, because they're the easiest to verify. Then move automations one at a time, starting with onboarding. Enroll only new entrants in each Knock workflow, and let people already in the old journey finish there.
 
 ### Direct ESP / custom mailer
 
@@ -66,7 +80,7 @@ For each inventory row, fill:
 ```markdown
 ### [ID] [Name]
 - **Today.** …
-- **Knock shape.** workflow | guide | feed message | preference-only
+- **Knock shape.** workflow | broadcast | guide | feed message | preference-only
 - **Channels.** …
 - **Trigger.** event / API / audience / schedule
 - **Data to pass.** …
