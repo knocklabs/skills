@@ -9,7 +9,7 @@ tags:
   - preferences
   - audiences
 category: knock-product-messaging-strategy
-last_updated: 2026-10-28
+last_updated: 2026-12-24
 ---
 
 # Apply in Knock
@@ -26,6 +26,7 @@ After the strategy checklist passes, map each message onto Knock primitives. Pre
 | Who is in a lifecycle stage | Audience (or user/object properties) |
 | User control of categories/channels | Preferences (+ preference center) |
 | Wait / drip / business hours | [Delay](https://docs.knock.app/designing-workflows/delay-function) + [send windows](https://docs.knock.app/designing-workflows/send-windows) |
+| Stop a journey when the user converts | [Exit criteria](https://docs.knock.app/designing-workflows/exit-criteria) on a [goal](https://docs.knock.app/concepts/goals), source event, or dynamic audience change |
 | Collapse bursts of activity | [Batch](https://docs.knock.app/designing-workflows/batch-function) |
 | Cap repeats | [Throttle](https://docs.knock.app/designing-workflows/throttle-function) |
 | Branch on plan, role, or state | [Branch](https://docs.knock.app/designing-workflows/branch-function) + [conditions](https://docs.knock.app/designing-workflows/step-conditions) |
@@ -43,7 +44,7 @@ For each approved workflow, specify:
    - Channel steps in escalation order
    - Batch / throttle as designed
    - Branch for role or plan when needed
-4. **Cancellation** — which event or condition terminates the run
+4. **Stop condition** — which event ends the run. Use exit criteria by default. Use the cancellation API only when application code must stop a specific run
 5. **Preference category** binding
 6. **Tenant / object** usage for B2B scope
 
@@ -66,12 +67,21 @@ Recommend one primary trigger path per workflow:
 - [Audience entry](https://docs.knock.app/send-notifications/triggering-workflows/audiences) for lifecycle stages (workflows trigger when a user **joins** an audience, not on exit)
 - [Schedule](https://docs.knock.app/concepts/schedules) for pure digests ([recurring digests tutorial](https://docs.knock.app/tutorials/building-recurring-digests))
 
-Identify users consistently. Import or identify users before production sends. Use [cancellation](https://docs.knock.app/send-notifications/canceling-workflows) (and step conditions after delays) for stop conditions.
+Identify users consistently. Import or identify users before production sends.
+
+### Stop conditions
+
+Use [exit criteria](https://docs.knock.app/designing-workflows/exit-criteria) by default. They end a run when the recipient completes the workflow's attached goal, sends a source event, or enters or leaves a dynamic audience, with no API call.
+
+- A run can exit only while it's paused at a batch, delay, or wait for event step. Messages before the first pause always send.
+- For a goal, attach the goal to the workflow in each environment.
+- Use [cancellation](https://docs.knock.app/send-notifications/canceling-workflows) when application code must stop a specific run, such as a reminder for one deleted invite. It needs a `cancellation_key` on the trigger.
+- Add step conditions after delays for state that has no event.
 
 ## Build order for startups
 
 1. Preference taxonomy + critical transactional workflows (auth, billing, security)
-2. Activation journey (guide + email with exit on activation event)
+2. Activation journey (guide + email with exit criteria on the activation goal)
 3. Core collaboration / product activity (with batching)
 4. Revenue protection (failed payment, trial)
 5. Digests and re-engagement with precise eligibility
@@ -83,7 +93,7 @@ Identify users consistently. Import or identify users before production sends. U
 2. Chat: one line that the plan file was updated with Knock shapes.
 3. Create via MCP or CLI only if the user explicitly asks to build now. Check available environments first and use the account's default environment unless the user chooses another. On a production-only account, create drafts and leave publishing to the user; a commit publishes live, and branches and promotion are unavailable. Do not invent dashboard-only steps when tools can do the work.
 4. For copy inside templates, apply `knock-notification-best-practices`.
-5. After building, put happy-path and cancel-path test notes in the plan file; chat stays one line.
+5. After building, put happy-path and exit-path test notes in the plan file; chat stays one line.
 6. If the user wants end-to-end install + trigger wiring next, hand off to `knock-setup` with an explicit build list and pointer to `knock-plan.md`. Do not invite rediscovery or re-ranking.
 
 ### Setup handoff payload

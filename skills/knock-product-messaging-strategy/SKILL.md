@@ -94,7 +94,7 @@ When handing off to `knock-setup`, update **Setup handoff** in `knock-plan.md` a
 - Trigger represents a meaningful state change, not a vague inactivity heuristic alone
 - Recipient is the person responsible for the next action
 - Primary channel + escalation path defined
-- Stop / cancel condition defined and re-checked after delays
+- Stop condition defined, using exit criteria by default, and re-checked after delays
 - Preference category assigned (or explicitly marked transactional/service-critical)
 - Success metric is a product outcome, not only an open rate
 
