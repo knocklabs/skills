@@ -187,8 +187,11 @@ The main workflow definition file contains:
   "steps": [
     {
       "ref": "email-step",
-      "type": "email",
+      "type": "channel",
+      "channel_type": "email",
+      "channel_key": "<email-channel-key>",
       "template": {
+        "settings": { "layout_key": "default" },
         "subject": "Order #{{data.order_id}} confirmed",
         "visual_blocks@": "email-step/visual_blocks.json"
       }
