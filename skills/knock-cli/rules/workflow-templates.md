@@ -11,7 +11,7 @@ tags:
   - gotchas
   - best-practices
 category: knock-cli
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # Workflow templates
@@ -338,7 +338,7 @@ Channel steps use `"type": "channel"` with a `channel_key` and `channel_type`. T
 
 ### Function steps (no template directories)
 
-These step types control workflow logic and never have step directories. Function steps use `settings` (not `template`) for their configuration.
+These step types control workflow logic and have no template content, so they don't have step directories by default. The one exception is a fetch step whose request body you move to a file (see "Request body in a file"). Function steps use `settings` (not `template`) for their configuration.
 
 | Type | Description |
 |------|-------------|
@@ -352,6 +352,7 @@ These step types control workflow logic and never have step directories. Functio
 | `update_object` | Update an object |
 | `update_tenant` | Update tenant properties |
 | `update_data` | Update workflow run data |
+| `update_audience` | Add the recipient to a static audience, or remove them from one |
 | `random_cohort` | Randomly assign recipients to cohorts |
 | `ai_agent` | AI agent step |
 
@@ -754,9 +755,34 @@ These are the same namespaces used in Liquid templates, but formatted as conditi
 | `empty` | Variable is empty/null (no argument needed) |
 | `not_empty` | Variable is not empty/null (no argument needed) |
 
+## Update audience steps
+
+The `update_audience` step adds the current workflow recipient to a [static audience](https://docs.knock.app/designing-workflows/update-audience-function), or removes them from one. It can't target a different user or a dynamic audience.
+
+```json
+{
+  "ref": "update_audience_1",
+  "name": "Add to beta users",
+  "type": "update_audience",
+  "settings": {
+    "action": "add_to",
+    "audience_key": "beta-users"
+  }
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `action` | `add_to` or `remove_from` |
+| `audience_key` | The key of the static audience |
+
+- `settings` is required, but `action` and `audience_key` can both be omitted while the step is a draft. Set both before you commit the workflow.
+- Adding a recipient who is already a member, or removing one who isn't, succeeds with no change.
+- A workflow triggered by an audience can't use `add_to` with that same audience.
+
 ## HTTP fetch steps
 
-The `http_fetch` step executes an HTTP request during a workflow run. The JSON response is shallow-merged into the trigger `data`, making it available to all subsequent steps via `{{ data.<field> }}`.
+The `http_fetch` step executes an HTTP request during a workflow run. The JSON response is deep-merged into the trigger `data`, making it available to all subsequent steps via `{{ data.<field> }}`.
 
 ### Fetch step JSON structure
 
@@ -784,13 +810,56 @@ The `http_fetch` step executes an HTTP request during a workflow run. The JSON r
 
 ### Settings fields
 
+These fields apply to a step that defines its own request. For a step that links to a reusable request, see "Linked fetch steps".
+
 | Field | Description | Required |
 |-------|-------------|----------|
 | `method` | HTTP method: `get`, `post`, `put`, `delete`, `patch` | Yes |
 | `url` | HTTP URL (supports Liquid) | Yes |
 | `headers` | Array of `{ "key": "...", "value": "..." }` maps | No |
 | `query_params` | Array of `{ "key": "...", "value": "..." }` maps | No |
-| `json_body` | JSON request body for POST/PUT (supports Liquid) | No |
+| `body` | Request body for POST/PUT, as a string of JSON (supports Liquid) | No |
+| `response_path` | Where in `data` to put the response, using dots for nested keys (e.g., `foo.bar`). See "Response data merging" | No |
+| `signing_key` | Key Knock uses to sign the request, sent in the `x-knock-signature` header | No |
+
+### Request body in a file
+
+`body` is inline by default. To keep it in its own file, use `body@` with a path relative to `workflow.json`:
+
+```json
+{
+  "ref": "fetch_user",
+  "type": "http_fetch",
+  "settings": {
+    "method": "post",
+    "url": "https://api.example.com/v1/users",
+    "body@": "fetch_user/body.json"
+  }
+}
+```
+
+The CLI sends the file's contents as `body` when you push, and keeps using the file when you pull. `body@` works only in local CLI files. Send `body` when you call the Management API directly.
+
+### Linked fetch steps
+
+A fetch step can link to a reusable request instead of defining its own (see `rules/reusable-requests.md`). Set `reusable_step_key` on the step, next to `settings`, and send only `settings.method`:
+
+```json
+{
+  "name": "Fetch user data",
+  "ref": "fetch_user",
+  "type": "http_fetch",
+  "reusable_step_key": "fetch-user-profile",
+  "settings": {
+    "method": "get"
+  }
+}
+```
+
+- The step runs the reusable request's published request, so commit the reusable request first.
+- `settings.method` is required, but Knock doesn't save it or a `url` on a linked step. To change the request, edit the reusable request.
+- To supply values for the request's `data_input_schema`, set `settings.data_input_values_str` to a JSON string. It is the only setting saved on a linked step.
+- When you pull or get the workflow, `settings` holds the reusable request's published settings, including its `url`. This is expected.
 
 ### Common mistakes with fetch steps
 
@@ -806,6 +875,22 @@ Use:
 
 ```json
 { "type": "http_fetch" }
+```
+
+**Using `json_body` instead of `body`:**
+
+`json_body` is a chat template field, not a fetch step setting. Knock drops it without an error, and the workflow still validates, so the request is sent with no body.
+
+Wrong:
+
+```json
+{ "json_body": { "user_id": "{{ recipient.id }}" } }
+```
+
+Correct:
+
+```json
+{ "body": "{\"user_id\": \"{{ recipient.id }}\"}" }
 ```
 
 **Using `template` instead of `settings`:**
@@ -830,12 +915,16 @@ Correct:
 
 ### Response data merging
 
-Knock uses a shallow-merge strategy:
-- Top-level attributes from the response merge into trigger `data`
-- Nested attributes are completely overwritten (not deep-merged)
-- Response data overwrites original trigger data for matching keys
+Knock uses a deep-merge strategy:
+- Keys that are only in the response are added to trigger `data`
+- When a key holds an object in both, the two objects are merged key by key, at every level
+- Otherwise, the response value replaces the original. Arrays are replaced, not combined
 
-You can set a response path in the step settings to place the response at a specific location (e.g., `user_data` would make the response available at `data.user_data`).
+For example, if `data` is `{ "metadata": { "count": 1 } }` and the response is `{ "metadata": { "total": 5 } }`, the result is `{ "metadata": { "count": 1, "total": 5 } }`.
+
+Set `settings.response_path` to put the response at a specific location. For example, `user_data` makes the response available at `data.user_data`, and `user.profile` at `data.user.profile`. It says where the response goes in `data`; it doesn't select part of the response.
+
+Without `response_path`, a response that has a body must be a JSON object, or the step fails. With it, the response can be any valid JSON, such as an array.
 
 ### Authentication
 

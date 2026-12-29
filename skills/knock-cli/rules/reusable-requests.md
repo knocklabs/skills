@@ -7,7 +7,7 @@ tags:
   - reusable-requests
   - http-fetch
 category: knock-cli
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # Reusable requests
@@ -55,7 +55,9 @@ knock commit -m "Add fetch user request" --resource-type=reusable_request \
 
 ## Use it in a workflow
 
-Link the request to a fetch step in the dashboard, with **Apply template** on the step. The request must be committed first. A linked step can't be edited in the workflow, so change the reusable request instead. To see how a linked step looks locally, pull a workflow that has one.
+Set `reusable_step_key` to the request's key on an `http_fetch` step in `workflow.json`, and send only `settings.method`. See "Linked fetch steps" in `rules/workflow-templates.md`. In the dashboard, use **Apply template** on the fetch step.
+
+The request must be committed first. A linked step's request can't be edited in the workflow, so change the reusable request instead.
 
 ## Other reusable request commands
 

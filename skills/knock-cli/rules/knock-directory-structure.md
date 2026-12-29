@@ -10,7 +10,7 @@ tags:
   - workflows
   - layouts
 category: knock-cli
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # Knock directory structure
@@ -226,7 +226,7 @@ workflows/order-confirmation/
 - Complex templates that benefit from separate files
 
 **When step directories don't exist:**
-- Function steps (delay, batch, branch, fetch, etc.) never have directories
+- Function steps (delay, batch, branch, fetch, etc.) have no directory, unless a fetch step keeps its request body in a file with `body@` (see `rules/workflow-templates.md`)
 - Simple templates with inline content
 
 ## Email layouts

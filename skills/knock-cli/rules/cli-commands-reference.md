@@ -19,7 +19,7 @@ tags:
   - mapi
   - agent
 category: knock-cli
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # CLI commands reference
@@ -815,7 +815,20 @@ knock audience open <audience-key>   # Open in dashboard
 knock audience archive <audience-key> --environment=<env>
 ```
 
-> **Warning:** Archiving affects **all** environments and cannot be undone. Audiences have no unarchive command. `--environment` is required on this command, and `--force` skips the confirmation prompt.
+> **Warning:** Archiving affects **all** environments and deletes the audience's members. `--environment` is required on this command, and `--force` skips the confirmation prompt.
+
+### Restore an archived audience
+
+The CLI has no `knock audience unarchive` command. Use the Management API endpoint, `PUT /v1/audiences/:audience_key/unarchive`, through `knock mapi`:
+
+```bash
+knock mapi /audiences/<audience-key>/unarchive -X PUT --environment=<env>
+```
+
+- This restores the most recent archive of that key, in every environment it was archived from.
+- A static audience comes back with no members, so add them again.
+- Broadcasts that targeted the audience before the archive don't target it again.
+- It returns a 404 when the key isn't archived, and a 422 with the code `key_in_use` when a live audience uses the key. Audiences aren't branched, so passing a branch also returns a 422: run `knock branch exit` first.
 
 ### Discard audience changes
 
@@ -827,14 +840,14 @@ Returns the audience to its last committed version in that environment. Audience
 
 ## Archive, unarchive, and discard
 
-These commands exist for workflows, guides, partials, and reusable requests (`knock workflow archive`, `knock guide unarchive`, `knock partial discard`, `knock reusable-request archive`, and so on). Audiences have `archive` and `discard` only. Each one takes `--environment`, which is required.
+These commands exist for workflows, guides, partials, and reusable requests (`knock workflow archive`, `knock guide unarchive`, `knock partial discard`, `knock reusable-request archive`, and so on). Audiences have `archive` and `discard` only, but the Management API can restore an archived audience. Each one takes `--environment`, which is required.
 
 **Archive** removes the resource from **every** environment, not only the one you pass, and frees its key for a new resource.
 
 - Workflow, guide, partial, and reusable-request archive refuse a branch. Run `knock branch exit` first.
 - For those four, if a local copy exists in the knock directory (or in `--workflows-dir`, `--guides-dir`, `--partials-dir`, or `--reusable-requests-dir`), archive deletes that directory so a later push does not create the resource again. Unpushed changes in it are lost, even with `--force`.
 - `knock audience archive` does neither: it does not delete a local copy, so remove the local directory yourself so a later push does not try to create the audience again.
-- Workflows, guides, partials, and reusable requests can be restored with `unarchive`. Audiences cannot.
+- Workflows, guides, partials, and reusable requests can be restored with `unarchive`. To restore an audience, use the Management API. See "Restore an archived audience".
 - Goals and broadcasts also have `archive`, but it affects a single environment. A goal can't be restored. See `rules/goals.md` and `rules/broadcasts.md`.
 
 **Unarchive** restores an archived resource by its original key, in every environment. It does not prompt, and it also refuses a branch. When a key was archived more than once, the most recent archive is restored.

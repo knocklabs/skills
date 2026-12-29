@@ -196,7 +196,7 @@ knock partial pull <key> --force # Pull a partial from Knock
 knock partial push <key>         # Push a partial after modifying
 knock partial validate <key>     # Validate a partial locally
 
-# Archive, unarchive, and discard (workflows, guides, partials, reusable requests; audiences have archive and discard only)
+# Archive, unarchive, and discard (workflows, guides, partials, reusable requests; audiences have archive and discard only; restore one with knock mapi)
 knock workflow discard <key> --environment=<env> --force   # Drop uncommitted changes; cannot be undone
 knock workflow archive <key> --environment=<env> --force   # Archives in EVERY environment, deletes the local directory
 knock workflow unarchive <key> --environment=<env>         # Restores it, inactive
