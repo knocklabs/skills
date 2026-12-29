@@ -160,8 +160,11 @@ workflows/my-workflow/
 ```json
 {
   "ref": "email-step",
-  "type": "email",
+  "type": "channel",
+  "channel_type": "email",
+  "channel_key": "<email-channel-key>",
   "template": {
+    "settings": { "layout_key": "default" },
     "subject": "Your order is confirmed",
     "html_body@": "email-step/html_body.html"
   }
@@ -334,7 +337,7 @@ Channel steps use `"type": "channel"` with a `channel_key` and `channel_type`. T
 | `chat` | Chat app messages (Slack, Teams) |
 | `in_app_feed` | In-app notification feed |
 | `in_app_guide` | In-app guide eligibility (see "Workflows reference guides with an `in_app_guide` step") |
-| `webhook` | Webhook calls |
+| `http` | Webhook calls |
 
 ### Function steps (no template directories)
 
@@ -958,8 +961,11 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
   "steps": [
     {
       "ref": "email-confirmation",
-      "type": "email",
+      "type": "channel",
+      "channel_type": "email",
+      "channel_key": "<email-channel-key>",
       "template": {
+        "settings": { "layout_key": "default" },
         "subject": "Order #{{data.order_id}} confirmed",
         "visual_blocks@": "email-confirmation/visual_blocks.json"
       }
@@ -976,10 +982,13 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
     },
     {
       "ref": "push-notification",
-      "type": "push",
+      "type": "channel",
+      "channel_type": "push",
+      "channel_key": "<push-channel-key>",
       "template": {
+        "settings": { "delivery_type": "content" },
         "title": "Order Shipped!",
-        "body": "Your order #{{data.order_id}} is on its way."
+        "text_body": "Your order #{{data.order_id}} is on its way."
       }
     }
   ]
@@ -993,9 +1002,11 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
 ```json
 {
   "ref": "sms-step",
-  "type": "sms",
+  "type": "channel",
+  "channel_type": "sms",
+  "channel_key": "<sms-channel-key>",
   "template": {
-    "body": "Your code is {{data.code}}. Valid for 10 minutes."
+    "text_body": "Your code is {{data.code}}. Valid for 10 minutes."
   }
 }
 ```
@@ -1005,10 +1016,13 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
 ```json
 {
   "ref": "push-step",
-  "type": "push",
+  "type": "channel",
+  "channel_type": "push",
+  "channel_key": "<push-channel-key>",
   "template": {
+    "settings": { "delivery_type": "content" },
     "title": "{{data.title}}",
-    "body": "{{data.message}}"
+    "text_body": "{{data.message}}"
   }
 }
 ```
@@ -1018,9 +1032,11 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
 ```json
 {
   "ref": "in-app-step",
-  "type": "in_app_feed",
+  "type": "channel",
+  "channel_type": "in_app_feed",
+  "channel_key": "<in-app-feed-channel-key>",
   "template": {
-    "markdown": "**{{actor.name}}** commented on your post",
+    "markdown_body": "**{{actor.name}}** commented on your post",
     "action_url": "{{data.post_url}}"
   }
 }
@@ -1031,16 +1047,18 @@ Use Knock secret variables (`vars`) for API keys and tokens in headers to keep t
 ```json
 {
   "ref": "webhook-step",
-  "type": "webhook",
+  "type": "channel",
+  "channel_type": "http",
+  "channel_key": "<webhook-channel-key>",
   "template": {
-    "json_body": {
-      "event": "order.confirmed",
-      "order_id": "{{data.order_id}}",
-      "customer_email": "{{recipient.email}}"
-    }
+    "method": "post",
+    "url": "https://api.example.com/webhooks/orders",
+    "body": "{\"event\": \"order.confirmed\", \"order_id\": \"{{data.order_id}}\", \"customer_email\": \"{{recipient.email}}\"}"
   }
 }
 ```
+
+The `channel_type` for a webhook step is `http`, and `body` is a string of JSON. `template` is optional. Without one, the step uses the request configured on the channel.
 
 ## Validation and debugging
 
@@ -1054,10 +1072,11 @@ knock workflow validate <workflow-key>
 
 **"Invalid step type"**
 - Check that `type` matches a valid step type
+- For channel steps, use `"type": "channel"` and put the channel's type in `channel_type` (e.g., `"channel_type": "email"`, not `"type": "email"`)
 - Verify spelling (e.g., `in_app_feed`, not `in-app-feed`)
 
 **"Missing required field"**
-- Channel steps require a `template` object
+- Channel steps require a `template` object, except `in_app_guide` steps and webhook steps that use the channel's request
 - Templates require specific fields based on channel type
 
 **"Invalid file reference"**
