@@ -7,7 +7,7 @@ tags:
   - identify
   - production
 category: knock-setup
-last_updated: 2026-12-15
+last_updated: 2026-12-29
 ---
 
 # Import users into Knock
@@ -52,11 +52,11 @@ Offer a command that opens the dashboard and waits for the user to paste the key
 
 ```bash
 open "https://dashboard.knock.app/" && \
-  printf "Paste your Knock secret API key (sk_…) for the target environment, then press Enter:\n" && \
-  read -r KNOCK_API_KEY && \
+  printf "Paste your Knock secret API key (sk_…) for the target environment, then press Enter (input is hidden):\n" && \
+  read -rs KNOCK_API_KEY && echo && \
   touch .env.local && \
   grep -q '^KNOCK_API_KEY=' .env.local 2>/dev/null \
-    && sed -i.bak "s|^KNOCK_API_KEY=.*|KNOCK_API_KEY=${KNOCK_API_KEY}|" .env.local \
+    && sed -i.bak "s|^KNOCK_API_KEY=.*|KNOCK_API_KEY=${KNOCK_API_KEY}|" .env.local && rm -f .env.local.bak \
     || echo "KNOCK_API_KEY=${KNOCK_API_KEY}" >> .env.local && \
   echo "Saved KNOCK_API_KEY to .env.local"
 ```

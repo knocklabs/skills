@@ -7,7 +7,7 @@ tags:
   - react
   - hooks
 category: knock-in-app-ui
-last_updated: 2026-10-28
+last_updated: 2026-12-29
 ---
 
 # Rendering guides in React with useGuide and useGuides
@@ -101,7 +101,7 @@ Use the variant's fields (e.g., `title`, `body`, CTA fields) to define the type 
 
 **Step 6 — Flag what still needs the user.** After the component compiles, some things cannot be automated — call these out explicitly rather than letting the user discover them by absence:
 
-- `pk_...` public API key from **Platform → API keys** for the chosen environment, pasted into `.env` (not discoverable via CLI).
+- `pk_...` public API key from **Platform → API keys** for the chosen environment, which the user adds to `.env` directly (not discoverable via CLI).
 - The chosen guide must be **active** in this environment (dashboard toggle).
 - The current user must be the developer test user targeted by the guide, and the current route must match any activation rules.
 - Restart the dev server if `.env` was just edited.

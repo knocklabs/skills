@@ -11,7 +11,7 @@ tags:
   - temporary-account
   - setup
 category: knock-cli
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # CLI installation and authentication
@@ -112,10 +112,9 @@ export KNOCK_SERVICE_TOKEN=<your-service-token>
 ```bash
 # The CLI automatically uses KNOCK_SERVICE_TOKEN if set
 knock pull
-
-# Or pass explicitly
-knock pull --service-token=<your-service-token>
 ```
+
+Prefer the environment variable to the `--service-token` flag, which puts the token in every command you run.
 
 **Best practices for service tokens:**
 
@@ -167,28 +166,44 @@ With [agent registration](https://docs.knock.app/developer-tools/agent-registrat
 
 Only create a temporary account when the user has no Knock account, or has asked you to sign up for them. Create it instead of sending them to sign up, and tell them they can claim it later. Do not create one for someone who already has an account: claiming it gives them a second account, and Knock does not merge the two.
 
-**Before you start, fetch and read https://knock.app/auth.md.** It is the source of truth for agent registration: if its limits, deadlines, or claim rules differ from this rule, follow auth.md. It describes the HTTP API. With the CLI, use the commands below for the same steps, because they handle the proof of work and save the token. If you cannot fetch it, continue with the steps below. If it says Knock does not support agent registration, have the user sign up with `knock login` instead.
+For background, https://knock.app/auth.md describes agent registration over HTTP, including the current limits and deadlines. With the CLI, use the commands below, because they handle the proof of work and save the token. If signup is unavailable, have the user sign up with `knock login` instead.
 
-**1. Create the account:**
+**1. Check for existing credentials:**
 
 ```bash
-# Check that the CLI is not authenticated already
 knock whoami
+```
 
+`knock signup` saves the new token only when no other credential is set, so settle this before you sign up:
+
+- **It succeeds:** the user already has an account. Ask whether to use it, and don't sign up unless they say no.
+- **`Authentication required`** (`No token found` before v1.8.2): nothing is set. Continue to step 2.
+- **Any other error:** a credential may be set but not working. If the account may be in the EU region, try `knock whoami --region=eu` first. A network error says nothing about the credential, so try again.
+
+To clear a credential the user doesn't want to use, get their agreement, then work in this order:
+
+1. If `KNOCK_SERVICE_TOKEN` is set, have the user unset it where it is defined and restart the agent from that environment. `knock logout` does nothing while the variable is set.
+2. Run `knock headless status`. If it reports `unclaimed`, the saved token is the only access to that account, so offer a claim before you go on.
+3. Run `knock logout`. It ends any `knock login` session and, from v1.8.2, removes a saved service token.
+4. Run `knock whoami` again, and continue only when it reports `Authentication required`.
+
+**2. Create the account:**
+
+```bash
 # --force skips the confirmation prompt, and is required without a terminal
 knock signup --force
 ```
 
 The command creates the account, waits up to two minutes for it to be ready, and saves the account's service token to your Knock config. Later commands use the token with no extra setup. Avoid `--json` here, because its output includes the token. If the status is still `provisioning`, run `knock headless status` every few seconds until it is `unclaimed`.
 
-**2. Verify and work in the account:**
+**3. Verify and work in the account:**
 
 ```bash
 knock whoami             # Shows the account name and the service token's name
 knock environment list   # New accounts start with one production environment
 ```
 
-**3. Hand the account to a person:**
+**4. Hand the account to a person:**
 
 Ask for the email of the person who will own the account, then run:
 
@@ -297,9 +312,9 @@ This creates a `knock.json` configuration file in your project root. See the dir
 - Verify role assignments in the Knock dashboard
 
 **"Your service token was not saved" (after `knock signup`)**
-- Another credential is already set, so the CLI prints the new token instead of saving it. The output says which: a `--service-token` flag or `KNOCK_SERVICE_TOKEN`, a `knock login` session, or a token already in the Knock config
-- The token is shown only once. Pass it to each command as `KNOCK_SERVICE_TOKEN=<token> knock <command>`. Without it, commands run against the other credential's account
-- Never repeat the token in chat, or write it to a file in the project
+- Another credential was already set. The output says which: a `--service-token` flag or `KNOCK_SERVICE_TOKEN`, a `knock login` session, or a token already in the Knock config
+- Don't use or repeat the token in the output. Leave that account to expire; it is empty, and Knock deletes it after 24 hours
+- Clear the other credential as described in "Check for existing credentials" (method 3, step 1), then run `knock signup --force` once more so the CLI saves the new token
 
 **A temporary account expired or stopped working**
 - Knock deletes an unclaimed account and its token after 24 hours. Nothing in it can be recovered, but local files from `knock pull` can be pushed to another account

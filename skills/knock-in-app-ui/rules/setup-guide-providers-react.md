@@ -7,7 +7,7 @@ tags:
   - react
   - setup
 category: knock-in-app-ui
-last_updated: 2026-12-15
+last_updated: 2026-12-29
 ---
 
 # Setting up the Knock guide providers in a React app
@@ -56,7 +56,7 @@ Note: `knock channel list` is **account-scoped** and does not accept `--environm
 
 This single choice drives:
 
-- Which `pk_...` public API key the user should paste (each environment has its own — see **Where to get `apiKey`**)
+- Which `pk_...` public API key the user should add to `.env` (each environment has its own — see **Where to get `apiKey`**)
 - Which environment subsequent guide pushes and activations target
 
 If the user changes environments later, re-run the environment-scoped discovery commands with the new `--environment` slug and update environment-specific `.env` values (the `pk_` API key; `channelId` stays the same because channels are account-scoped). Promotion applies only when environments are enabled.
@@ -104,7 +104,7 @@ Place these as high in the tree as possible — typically inside your auth bound
 - Store it as an env var. Conventionally `NEXT_PUBLIC_KNOCK_API_KEY` (Next.js) or `VITE_KNOCK_API_KEY` (Vite). The `NEXT_PUBLIC_` / `VITE_` prefix is required so the bundler exposes it to the browser.
 - If the user is wiring up both dev and prod at once, use the development `pk_` key locally and the production `pk_` key in your production build, gated by your normal env-per-stage config.
 
-> Unlike `channelId`, the public API key is **not** discoverable from the Knock CLI — the CLI authenticates with a service token, not the public API key. You do need the user to paste this. If the value isn't already present in the project's `.env`, ask for it — but ask only for the API key, and be explicit about which environment's key (e.g., "paste your production `pk_...` key"). Do not bundle this ask with `channelId`; always try the CLI for `channelId` first (see below).
+> Unlike `channelId`, the public API key is **not** discoverable from the Knock CLI — the CLI authenticates with a service token, not the public API key. If the value isn't already present in the project's `.env`, have the user add it to that file themselves, not in chat. Name the file, the variable, and the environment (e.g., "add your production `pk_...` key to `.env.local` as `NEXT_PUBLIC_KNOCK_API_KEY`, and tell me when it's there"). Then check that the variable is set without printing its value, e.g. `grep -q '^NEXT_PUBLIC_KNOCK_API_KEY=pk_' .env.local && echo set`. Do not bundle this ask with `channelId`; always try the CLI for `channelId` first (see below).
 >
 > On a temporary account created with `knock signup`, the user cannot open the dashboard until they claim the account. Run `knock headless claim --email <email>` for them first (see the `knock-cli` skill).
 
