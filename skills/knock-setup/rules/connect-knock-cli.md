@@ -7,7 +7,7 @@ tags:
   - agent-registration
   - temporary-account
 category: knock-setup
-last_updated: 2026-12-23
+last_updated: 2026-12-29
 ---
 
 # Connect the Knock CLI
@@ -31,19 +31,18 @@ Never create a temporary account for someone who already has a Knock account. It
 
 ### Create a temporary account
 
-1. Fetch and read https://knock.app/auth.md. It is the source of truth for agent registration: if its limits, deadlines, or claim rules differ from this skill, follow auth.md. It describes the HTTP API. On this path, use the CLI commands below for the same steps, because they handle the proof of work and save the token.
-   - If you cannot fetch it, continue with the steps below.
-   - If it says Knock does not support agent registration, do not sign up. Use the browser flow below.
-2. Run `knock whoami`. If it succeeds, the CLI is already authenticated: do not sign up. Name the account in one line and ask whether to use it. End as the last line, bolded: **Use this Knock account?**
-   - If they say no, have them remove that credential first (`knock logout`, or unset `KNOCK_SERVICE_TOKEN`), because the CLI would keep using it. Run `knock headless status` before `knock logout`: if it reports `unclaimed`, this is a temporary account, and logging out deletes its only saved token. Offer to have them claim it first (`rules/claim-temporary-account.md`), and log out only if they agree to lose it.
-   - `Authentication required` (`No token found` before CLI v1.8.2) means nothing is set, so continue to `knock signup --force` in the next step. Any other auth error can mean an old credential is still set, and then signup does not save the new token. Follow "A temporary account expired or stopped working" in the `knock-cli` skill's `rules/cli-installation-authentication.md` before you sign up.
-3. Run `knock signup --force`. `--force` skips the confirmation prompt, which you can't answer. Do not add `--json`: it prints the service token. The command waits up to two minutes for the account to be ready. It saves the token to the user's Knock config, so later commands need no extra setup.
-   - If the output says the token was **not saved**, a credential is already set. Do not repeat the token in chat or write it to a file in the project. Follow "Your service token was not saved" in the `knock-cli` skill's `rules/cli-installation-authentication.md`.
+For background, https://knock.app/auth.md describes agent registration over HTTP, including the current limits and deadlines. On this path, use the CLI commands below, because they handle the proof of work and save the token.
+
+1. Run `knock whoami`. If it succeeds, the CLI is already authenticated: do not sign up. Name the account in one line and ask whether to use it. End as the last line, bolded: **Use this Knock account?**
+   - If they say no, clear that credential before you sign up, because the CLI would keep using it and would not save the new token. If `KNOCK_SERVICE_TOKEN` is set, have them unset it and restart the agent, because `knock logout` does nothing while it is set. Otherwise use `knock logout`. Run `knock headless status` before `knock logout`: if it reports `unclaimed`, this is a temporary account, and logging out deletes its only saved token. Offer to have them claim it first (`rules/claim-temporary-account.md`), and log out only if they agree to lose it.
+   - `Authentication required` (`No token found` before CLI v1.8.2) means nothing is set, so continue to `knock signup --force` in the next step. Any other auth error can mean an old credential is still set, and then signup does not save the new token. Follow "Check for existing credentials" in the `knock-cli` skill's `rules/cli-installation-authentication.md` before you sign up.
+2. Run `knock signup --force`. `--force` skips the confirmation prompt, which you can't answer. Do not add `--json`: it prints the service token. The command waits up to two minutes for the account to be ready. It saves the token to the user's Knock config, so later commands need no extra setup.
+   - If the output says the token was **not saved**, a credential is still set. Do not use or repeat the printed token. Follow "Your service token was not saved" in the `knock-cli` skill's `rules/cli-installation-authentication.md`.
    - If the status is still `provisioning`, run `knock headless status` every few seconds until it is `unclaimed`.
    - If the `knock signup` command does not exist, update the CLI with `npm install -g @knocklabs/cli@latest` (or `brew upgrade knocklabs/tap/knock`) and try once more.
    - If signup is unavailable or rate limited, do not retry in a loop. Say so in one line and use the browser flow below.
-4. Run `knock whoami` to pass the auth checkpoint. Do not run `knock login`.
-5. Remember for the rest of this skill that this is a **temporary account**, and when it expires (`knock headless status` shows the time). Wrap-up hands it to the user through `rules/claim-temporary-account.md`.
+3. Run `knock whoami` to pass the auth checkpoint. Do not run `knock login`.
+4. Remember for the rest of this skill that this is a **temporary account**, and when it expires (`knock headless status` shows the time). Wrap-up hands it to the user through `rules/claim-temporary-account.md`.
 
 While the account is unclaimed:
 

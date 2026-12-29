@@ -20,7 +20,7 @@ While working, keep every response to one short line — no summaries, no menus,
    - **Skip the ask only if** the user's message explicitly says they started from the Knock dashboard (e.g. pasted a dashboard setup prompt, or says "from the Knock dashboard"). MCP already configured, a prior chat, or guessing they might have an account does **not** count — still ask. Still include the opening encouragement in that first message.
    - **Also skip the ask if** the user's message says they have no Knock account, or asks you to sign up for them or create a temporary account. Treat it as "no account." Still include the opening encouragement, then go to step 2. A link to `https://knock.app/auth.md` is not an answer by itself: if the message asks you to check whether they have an account first, ask.
    - If they say no: do **not** send them to the dashboard or a browser to sign up. Create a temporary account for them now, and let them claim it later:
-     - **You can run shell commands** (any tool, including the Cursor editor and Codex): follow **Users without an account** in `rules/connect-knock-cli.md`, and stay on the Knock CLI path for the rest of this skill. Do not set up MCP, a connector, or a plugin first, because those sign in through the browser. Read https://knock.app/auth.md before you create the account: it is the source of truth for agent registration.
+     - **You can run shell commands** (any tool, including the Cursor editor and Codex): follow **Users without an account** in `rules/connect-knock-cli.md`, and stay on the Knock CLI path for the rest of this skill. Do not set up MCP, a connector, or a plugin first, because those sign in through the browser. For background on agent registration, see https://knock.app/auth.md.
      - **You cannot run shell commands** (such as the Claude app or ChatGPT on the web): tell them in one line that they'll create their account during the sign-in step — signup, onboarding, and returning here all happen in that one browser flow — then continue to Connect Knock tooling.
    - End the ask as the last line, bolded, e.g. **Do you already have a Knock account?**
 
@@ -77,6 +77,6 @@ Use these when preparing for production or when the user asks — they are optio
 - MCP server URL: `https://mcp.knock.app/mcp`
 - ChatGPT / Codex plugin: https://chatgpt.com/plugins/plugin_asdk_app_6a8dddd50424819196928510eff4c70f
 - Knock CLI: install with `npm install -g @knocklabs/cli@latest`, auth with `knock login` ([docs](https://docs.knock.app/cli/overview)), or `knock signup` for a temporary account when the user has none ([agent registration](https://docs.knock.app/developer-tools/agent-registration))
-- Agent registration, source of truth: https://knock.app/auth.md
+- Agent registration background: https://knock.app/auth.md
 - Install open-source skills: `npx skills add knocklabs/skills`
 - Prefer Knock MCP tools (or Knock CLI commands on the CLI path) for workflow, step, and template creation after tooling is connected
